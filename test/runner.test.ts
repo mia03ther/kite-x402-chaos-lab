@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { runLab, type Transport } from '../src/runner.js';
+
+describe('runLab', () => {
+  it('passes a mutation when the endpoint rejects it', async () => {
+    const transport: Transport = async (_target, request) => ({
+      durationMs: 2,
+      status: request.headers['x-kite-chain-id'] === '1' ? 402 : 200,
+    });
+    const report = await runLab({
+      target: 'https://example.com/pay',
+      scenarios: ['wrong-chain-id'],
+    }, transport);
+    expect(report).toMatchObject({ passed: 1, failed: 0 });
+  });
+
+  it('detects a replay accepted twice', async () => {
+    const transport: Transport = async () => ({ durationMs: 1, status: 200 });
+    const report = await runLab({
+      target: 'https://example.com/pay',
+      scenarios: ['receipt-replay'],
+    }, transport);
+    expect(report.failed).toBe(1);
+    expect(report.results[0]?.reason).toContain('did not distinguish');
+  });
+
+  it('passes when the original succeeds and replay is rejected', async () => {
+    let calls = 0;
+    const transport: Transport = async () => ({ durationMs: 1, status: ++calls === 1 ? 200 : 409 });
+    const report = await runLab({
+      target: 'https://example.com/pay',
+      scenarios: ['duplicate-idempotency-key'],
+    }, transport);
+    expect(report.passed).toBe(1);
+  });
+
+  it('reports network failures without throwing away other evidence', async () => {
+    const transport: Transport = async () => ({ durationMs: 3, error: 'timeout' });
+    const report = await runLab({
+      target: 'https://example.com/pay',
+      scenarios: ['malformed-signature'],
+    }, transport);
+    expect(report.results[0]).toMatchObject({ passed: false, reason: 'request failed before an HTTP response' });
+  });
+});

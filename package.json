@@ -1,0 +1,27 @@
+{
+  "name": "kite-x402-chaos-lab",
+  "version": "0.1.0",
+  "description": "Adversarial conformance runner for Kite x402 payment endpoints",
+  "type": "module",
+  "bin": { "kite-chaos": "dist/cli.js" },
+  "exports": "./dist/index.js",
+  "files": ["dist", "README.md", "LICENSE"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc --noEmit",
+    "test": "vitest run --coverage.enabled",
+    "test:watch": "vitest",
+    "dev": "tsx src/cli.ts"
+  },
+  "engines": { "node": ">=20" },
+  "keywords": ["kite-ai", "x402", "chaos-testing", "conformance", "web3"],
+  "author": "MIA_Ether",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@types/node": "^24.10.0",
+    "@vitest/coverage-v8": "^4.0.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

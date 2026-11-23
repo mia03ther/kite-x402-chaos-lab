@@ -1,0 +1,65 @@
+# Kite x402 Chaos Lab
+
+An adversarial conformance runner for Kite x402 payment endpoints. It probes failure semantics that happy-path SDK tests usually miss: wrong-chain authorization, expired authorization, malformed signatures, receipt replay, and duplicate idempotency keys.
+
+This is a defensive test tool. Run it only against endpoints you own or are authorized to test. The runner is sequential, bounded by timeouts, and does not perform load testing.
+
+## Why this project exists
+
+An x402 service can return a successful payment while still being unsafe under retries, relays, or replay. Chaos Lab turns those edge cases into repeatable checks and CI-readable evidence. It is independent of the Kite agent attestation, memory, identity, payment-channel, and smart-contract projects: it tests the boundaries between deployed components instead of reimplementing one.
+
+## Quick start
+
+Requirements: Node.js 20 or later.
+
+```bash
+npm install
+npm run build
+node dist/cli.js run --config examples/kite-testnet.json --out reports
+```
+
+The command writes:
+
+- `report.json` for machines and historical comparison
+- `report.md` for pull requests and audits
+- `junit.xml` for GitHub Actions and other CI systems
+
+It exits with code `1` when a conformance check fails and `2` for invalid configuration or runner errors.
+
+## Scenario contract
+
+The configured body and headers form the valid baseline. Each scenario applies one controlled mutation. Single-request checks pass only when the service returns a configured rejection status. Replay checks send the exact same mutated request twice and pass only when the first call succeeds and the second is rejected.
+
+| Scenario | Mutation | Expected invariant |
+| --- | --- | --- |
+| `wrong-chain-id` | `x-kite-chain-id: 1` | Authorization is domain-bound to Kite |
+| `expired-authorization` | `x-payment-valid-before: 1` | Expired authorization is rejected |
+| `malformed-signature` | Truncated signature | Invalid signatures fail closed |
+| `receipt-replay` | Same synthetic receipt twice | A consumed receipt cannot be reused |
+| `duplicate-idempotency-key` | Same key and request twice | Payment is not executed twice |
+
+Header names are deliberately easy to adapt as the Kite x402 profile stabilizes. See [Architecture](docs/ARCHITECTURE.md) for extension points.
+
+## Configuration
+
+Start from [`examples/kite-testnet.json`](examples/kite-testnet.json). Point `target` at a local, staging, or testnet service. Never put secrets in the JSON file; set `KITE_CHAOS_TOKEN` in the environment. `KITE_CHAOS_TIMEOUT_MS` controls the default per-request timeout.
+
+The test target may charge or mutate state. Use testnet assets and a disposable test identity.
+
+## Development
+
+```bash
+npm run check
+npm test
+npm run build
+```
+
+See [Testing](docs/TESTING.md), [Contributing](CONTRIBUTING.md), and the [changelog](CHANGELOG.md).
+
+## Status
+
+Version 0.1 is an intentionally small, inspectable foundation. Planned work includes an x402 challenge parser, facilitator fault proxy, redacted evidence bundles, and chain-aware EIP-712 fixtures.
+
+## License
+
+Apache-2.0
