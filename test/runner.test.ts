@@ -42,4 +42,14 @@ describe('runLab', () => {
     }, transport);
     expect(report.results[0]).toMatchObject({ passed: false, reason: 'request failed before an HTTP response' });
   });
+
+  it('does not persist target query tokens in the report', async () => {
+    const transport: Transport = async () => ({ durationMs: 1, status: 402 });
+    const report = await runLab({
+      target: 'https://example.com/pay?token=do-not-store&chainId=2368',
+      scenarios: ['wrong-chain-id'],
+    }, transport);
+    expect(report.target).not.toContain('do-not-store');
+    expect(report.target).toContain('chainId=2368');
+  });
 });

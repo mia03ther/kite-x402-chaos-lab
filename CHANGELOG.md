@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Redact credentials, tokens, signatures, and private keys from persisted evidence.
+- Redact sensitive target URL credentials and query parameters while retaining routing context.
+
 ## 0.1.0 - 2026-11-23
 
 - Add five adversarial x402 conformance scenarios.

@@ -1,5 +1,6 @@
 import { performance } from 'node:perf_hooks';
 import { defaultScenarios } from './config.js';
+import { redactText, redactUrl } from './redact.js';
 import { baseRequest, definitions } from './scenarios.js';
 import type { AttemptResult, LabConfig, LabReport, RequestSpec, ScenarioResult } from './types.js';
 
@@ -17,7 +18,7 @@ export const fetchTransport: Transport = async (target, request, timeoutMs) => {
     return {
       status: response.status,
       durationMs: Math.round(performance.now() - start),
-      responseBody: (await response.text()).slice(0, 2_000),
+      responseBody: redactText((await response.text()).slice(0, 2_000)),
     };
   } catch (error) {
     return {
@@ -58,7 +59,7 @@ export async function runLab(config: LabConfig, transport: Transport = fetchTran
 
   return {
     schemaVersion: 1,
-    target: config.target,
+    target: redactUrl(config.target),
     startedAt,
     durationMs: Math.round(performance.now() - started),
     passed: results.filter((result) => result.passed).length,
