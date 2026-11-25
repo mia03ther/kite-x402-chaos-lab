@@ -4,6 +4,8 @@
 
 `npm run check` performs strict TypeScript validation, including unchecked-index and exact-optional-property checks. `npm run build` compiles the distributable CLI and declarations.
 
+The JUnit reporter replaces characters forbidden by XML 1.0 with the Unicode replacement character. It preserves tabs and line breaks in failure messages through character references so CI parsers can read them back.
+
 For an authorized integration environment:
 
 1. copy `examples/kite-testnet.json`;

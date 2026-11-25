@@ -1,6 +1,16 @@
 import type { LabReport } from './types.js';
 
-const xml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+// XML 1.0 forbids some code points even in character references. Escape allowed
+// whitespace as references so parsers preserve it in attribute values.
+const xmlAttribute = (value: string): string => value
+  .replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '\uFFFD')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll('\t', '&#9;')
+  .replaceAll('\n', '&#10;')
+  .replaceAll('\r', '&#13;');
 
 export const toMarkdown = (report: LabReport): string => {
   const rows = report.results.map((result) =>
@@ -22,8 +32,8 @@ export const toMarkdown = (report: LabReport): string => {
 
 export const toJunit = (report: LabReport): string => {
   const cases = report.results.map((result) => {
-    const failure = result.passed ? '' : `<failure message="${xml(result.reason)}"/>`;
-    return `<testcase classname="kite-x402-chaos" name="${xml(result.id)}" time="${result.attempts.reduce((sum, a) => sum + a.durationMs, 0) / 1_000}">${failure}</testcase>`;
+    const failure = result.passed ? '' : `<failure message="${xmlAttribute(result.reason)}"/>`;
+    return `<testcase classname="kite-x402-chaos" name="${xmlAttribute(result.id)}" time="${result.attempts.reduce((sum, a) => sum + a.durationMs, 0) / 1_000}">${failure}</testcase>`;
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="kite-x402-chaos" tests="${report.results.length}" failures="${report.failed}" time="${report.durationMs / 1_000}">${cases.join('')}</testsuite>\n`;
 };

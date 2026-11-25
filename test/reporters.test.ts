@@ -26,4 +26,16 @@ describe('reporters', () => {
   it('escapes JUnit XML failure details', () => {
     expect(toJunit(report)).toContain('received &lt;200&gt;');
   });
+
+  it('keeps JUnit attributes valid and preserves allowed Unicode and whitespace', () => {
+    const source = report.results[0]!;
+    const junit = toJunit({
+      ...report,
+      results: [{
+        ...source,
+        reason: 'line\r\n\t<>&"\u0000\u001B\uD800\uFFFE😀',
+      }],
+    });
+    expect(junit).toContain('message="line&#13;&#10;&#9;&lt;&gt;&amp;&quot;\uFFFD\uFFFD\uFFFD\uFFFD😀"');
+  });
 });
