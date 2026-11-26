@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { runLab, type Transport } from '../src/runner.js';
 
 describe('runLab', () => {
+  it('rejects empty runs before invoking the transport', async () => {
+    let calls = 0;
+    const transport: Transport = async () => ({ durationMs: 0, status: ++calls });
+    await expect(runLab({ target: 'https://example.com/pay', scenarios: [] }, transport))
+      .rejects.toThrow('scenarios must be a non-empty array');
+    expect(calls).toBe(0);
+  });
+
   it('passes a mutation when the endpoint rejects it', async () => {
     const transport: Transport = async (_target, request) => ({
       durationMs: 2,

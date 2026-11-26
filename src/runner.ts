@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks';
-import { defaultScenarios } from './config.js';
+import { resolveScenarios } from './config.js';
 import { redactText, redactUrl } from './redact.js';
 import { baseRequest, definitions } from './scenarios.js';
 import type { AttemptResult, LabConfig, LabReport, RequestSpec, ScenarioResult } from './types.js';
@@ -47,7 +47,7 @@ export async function runLab(config: LabConfig, transport: Transport = fetchTran
   const rejectionStatuses = config.rejectionStatuses ?? [400, 401, 402, 403, 409, 422];
   const results: ScenarioResult[] = [];
 
-  for (const id of config.scenarios ?? defaultScenarios) {
+  for (const id of resolveScenarios(config.scenarios)) {
     const scenario = definitions[id];
     const request = scenario.mutate(baseRequest(config));
     const attempts: AttemptResult[] = [];

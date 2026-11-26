@@ -2,9 +2,17 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { loadConfig } from '../src/config.js';
+import { loadConfig, resolveScenarios } from '../src/config.js';
 
 describe('loadConfig', () => {
+  it('rejects an explicit empty scenario list and keeps defaults for an omitted list', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kite-chaos-'));
+    const path = join(dir, 'config.json');
+    await writeFile(path, JSON.stringify({ target: 'https://example.com/pay', scenarios: [] }));
+    await expect(loadConfig(path)).rejects.toThrow('scenarios must be a non-empty array');
+    expect(resolveScenarios(undefined).length).toBeGreaterThan(0);
+  });
+
   it('loads a valid target', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'kite-chaos-'));
     const path = join(dir, 'config.json');

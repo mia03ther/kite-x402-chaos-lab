@@ -6,6 +6,8 @@
 
 The JUnit reporter replaces characters forbidden by XML 1.0 with the Unicode replacement character. It preserves tabs and line breaks in failure messages through character references so CI parsers can read them back.
 
+Omit `scenarios` to run the defaults. An explicit empty list is invalid and the CLI exits with code `2` before sending any requests, so CI cannot report a passing run with zero checks.
+
 For an authorized integration environment:
 
 1. copy `examples/kite-testnet.json`;
