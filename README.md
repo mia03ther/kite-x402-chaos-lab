@@ -24,7 +24,7 @@ The command writes:
 - `report.md` for pull requests and audits
 - `junit.xml` for GitHub Actions and other CI systems
 
-It exits with code `1` when a conformance check fails and `2` for invalid configuration or runner errors.
+It exits with code `1` when a conformance check fails and `2` for invalid options, configuration, or runner errors. Unknown options and missing option values are rejected before any requests are sent. Omit `--out` to write to `reports`.
 
 ## Scenario contract
 

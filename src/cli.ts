@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
 import { loadConfig } from './config.js';
 import { toJunit, toMarkdown } from './reporters.js';
 import { runLab } from './runner.js';
@@ -10,15 +11,17 @@ function usage(): never {
   process.exit(2);
 }
 
-const args = process.argv.slice(2);
-if (args[0] !== 'run') usage();
-const configIndex = args.indexOf('--config');
-if (configIndex < 0 || !args[configIndex + 1]) usage();
-const outIndex = args.indexOf('--out');
-const output = resolve(outIndex >= 0 && args[outIndex + 1] ? args[outIndex + 1]! : 'reports');
+const [command, ...args] = process.argv.slice(2);
+if (command !== 'run') usage();
 
 try {
-  const config = await loadConfig(resolve(args[configIndex + 1]!));
+  const { values } = parseArgs({
+    args,
+    options: { config: { type: 'string' }, out: { type: 'string' } },
+  });
+  if (!values.config || values.out === '') usage();
+  const output = resolve(values.out ?? 'reports');
+  const config = await loadConfig(resolve(values.config));
   const report = await runLab(config);
   await mkdir(output, { recursive: true });
   await Promise.all([
