@@ -17,6 +17,9 @@ export function resolveScenarios(scenarios: LabConfig['scenarios']): ScenarioKin
     throw new Error('scenarios must be a non-empty array when specified');
   }
   if (scenarios.some((item) => !supported.has(item))) throw new Error('config contains an unknown scenario');
+  if (new Set(scenarios).size !== scenarios.length) {
+    throw new Error('scenarios must not contain duplicate IDs');
+  }
   return scenarios;
 }
 

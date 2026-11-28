@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { runLab, type Transport } from '../src/runner.js';
+import type { ScenarioKind } from '../src/types.js';
 
 describe('runLab', () => {
-  it('rejects empty runs before invoking the transport', async () => {
+  it.each<{ scenarios: ScenarioKind[]; error: string }>([
+    { scenarios: [], error: 'scenarios must be a non-empty array' },
+    { scenarios: ['wrong-chain-id', 'wrong-chain-id'], error: 'scenarios must not contain duplicate IDs' },
+  ])('rejects invalid scenario lists before invoking the transport', async ({ scenarios, error }) => {
     let calls = 0;
     const transport: Transport = async () => ({ durationMs: 0, status: ++calls });
-    await expect(runLab({ target: 'https://example.com/pay', scenarios: [] }, transport))
-      .rejects.toThrow('scenarios must be a non-empty array');
+    await expect(runLab({ target: 'https://example.com/pay', scenarios }, transport)).rejects.toThrow(error);
     expect(calls).toBe(0);
   });
 

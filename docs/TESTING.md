@@ -12,6 +12,8 @@ In GitHub Markdown reports, multiline findings stay in one table cell. Line brea
 
 Omit `scenarios` to run the defaults. An explicit empty list is invalid and the CLI exits with code `2` before sending any requests, so CI cannot report a passing run with zero checks.
 
+Each scenario ID may appear only once in a run. Repeated IDs are rejected before sending requests so every generated report can be used for offline comparisons.
+
 The CLI creates and checks the output directory before running any scenarios. Existing report destinations must be writable regular files. A path conflict, such as a directory named `report.json`, exits with code `2` before any requests are sent.
 
 For an authorized integration environment:

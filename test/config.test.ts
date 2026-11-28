@@ -20,6 +20,17 @@ describe('loadConfig', () => {
     await expect(loadConfig(path)).resolves.toMatchObject({ target: 'https://example.com/pay' });
   });
 
+  it('rejects duplicate scenario IDs and preserves the order of unique IDs', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kite-chaos-'));
+    const path = join(dir, 'config.json');
+    const target = 'https://example.com/pay';
+    const scenarios = ['expired-authorization', 'wrong-chain-id'];
+    await writeFile(path, JSON.stringify({ target, scenarios: [...scenarios, scenarios[0]] }));
+    await expect(loadConfig(path)).rejects.toThrow('scenarios must not contain duplicate IDs');
+    await writeFile(path, JSON.stringify({ target, scenarios }));
+    await expect(loadConfig(path)).resolves.toMatchObject({ scenarios });
+  });
+
   it('rejects unsafe protocols and unknown scenarios', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'kite-chaos-'));
     const path = join(dir, 'config.json');
