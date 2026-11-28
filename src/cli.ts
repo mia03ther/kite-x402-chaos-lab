@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareReports } from './compare.js';
@@ -21,16 +22,34 @@ async function run(args: string[]): Promise<number> {
   if (!values.config || values.out === '') usage();
   const output = resolve(values.out ?? 'reports');
   const config = await loadConfig(resolve(values.config));
-  const report = await runLab(config);
+  const reports = {
+    json: resolve(output, 'report.json'),
+    markdown: resolve(output, 'report.md'),
+    junit: resolve(output, 'junit.xml'),
+  };
   await mkdir(output, { recursive: true });
+  await access(output, constants.W_OK);
+  await Promise.all(Object.values(reports).map(checkReportDestination));
+
+  const report = await runLab(config);
   await Promise.all([
-    writeFile(resolve(output, 'report.json'), `${JSON.stringify(report, null, 2)}\n`),
-    writeFile(resolve(output, 'report.md'), toMarkdown(report)),
-    writeFile(resolve(output, 'junit.xml'), toJunit(report)),
+    writeFile(reports.json, `${JSON.stringify(report, null, 2)}\n`),
+    writeFile(reports.markdown, toMarkdown(report)),
+    writeFile(reports.junit, toJunit(report)),
   ]);
   console.log(`Kite x402 chaos: ${report.passed} passed, ${report.failed} failed`);
   console.log(`Reports: ${output}`);
   return report.failed > 0 ? 1 : 0;
+}
+
+async function checkReportDestination(path: string): Promise<void> {
+  const entry = await stat(path).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'ENOENT') throw error;
+    return undefined; // A new file can be created in the checked output directory.
+  });
+  if (!entry) return;
+  if (!entry.isFile()) throw new Error(`Report destination is not a regular file: ${path}`);
+  await access(path, constants.W_OK);
 }
 
 async function compare(args: string[]): Promise<number> {

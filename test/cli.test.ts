@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -26,6 +26,52 @@ describe('CLI option validation', () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('ENOENT');
   });
+});
+
+describe('CLI report destinations', () => {
+  it.each(['output is a file', 'report is a directory', 'reports are writable'])(
+    'checks destinations before starting a run when %s',
+    (fixture) => {
+      const dir = mkdtempSync(join(tmpdir(), 'kite-output-'));
+      const config = join(dir, 'config.json');
+      const output = join(dir, 'reports');
+      const report = join(output, 'report.json');
+      // Inject a local mock and record whether the CLI reached the request phase.
+      const mockFetch = Buffer.from(
+        'globalThis.fetch = async () => { console.error("transport called"); return new Response(null, { status: 400 }); };',
+      ).toString('base64');
+      try {
+        writeFileSync(config, JSON.stringify({
+          target: 'https://example.com/pay',
+          scenarios: ['wrong-chain-id'],
+        }));
+        if (fixture === 'output is a file') writeFileSync(output, 'existing file');
+        else if (fixture === 'report is a directory') mkdirSync(report, { recursive: true });
+        else {
+          mkdirSync(output);
+          writeFileSync(report, 'previous report');
+        }
+
+        const result = spawnSync(process.execPath, [
+          '--import', 'tsx', '--import', `data:text/javascript;base64,${mockFetch}`,
+          'src/cli.ts', 'run', '--config', config, '--out', output,
+        ], { encoding: 'utf8' });
+        if (fixture === 'reports are writable') {
+          expect(result.status).toBe(0);
+          expect(result.stderr).toContain('transport called');
+          expect(JSON.parse(readFileSync(report, 'utf8'))).toMatchObject({ passed: 1, failed: 0 });
+          expect(readFileSync(join(output, 'report.md'), 'utf8')).toContain('1 passed, 0 failed');
+          expect(readFileSync(join(output, 'junit.xml'), 'utf8')).toContain('failures="0"');
+        } else {
+          expect(result.status).toBe(2);
+          expect(result.stderr).not.toContain('transport called');
+          if (fixture === 'report is a directory') expect(result.stderr).toContain('report.json');
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 });
 
 describe('CLI report comparison', () => {
