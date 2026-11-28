@@ -4,6 +4,8 @@
 
 `npm run check` performs strict TypeScript validation, including unchecked-index and exact-optional-property checks. `npm run build` compiles the distributable CLI and declarations.
 
+After building, run `npm run test:package` to verify the npm file manifest includes the compiled CLI, library, example configuration, and linked documentation. A regular `npm pack` also builds the package before creating the archive.
+
 The JUnit reporter replaces characters forbidden by XML 1.0 with the Unicode replacement character. It preserves tabs and line breaks in failure messages through character references so CI parsers can read them back.
 
 Omit `scenarios` to run the defaults. An explicit empty list is invalid and the CLI exits with code `2` before sending any requests, so CI cannot report a passing run with zero checks.

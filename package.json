@@ -5,11 +5,13 @@
   "type": "module",
   "bin": { "kite-chaos": "dist/cli.js" },
   "exports": "./dist/index.js",
-  "files": ["dist", "README.md", "LICENSE"],
+  "files": ["dist", "docs", "examples/kite-testnet.json", "README.md", "LICENSE", "CONTRIBUTING.md", "CHANGELOG.md"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "check": "tsc --noEmit",
     "test": "vitest run --coverage.enabled",
+    "test:package": "node scripts/check-package.mjs",
     "test:watch": "vitest",
     "dev": "tsx src/cli.ts"
   },
