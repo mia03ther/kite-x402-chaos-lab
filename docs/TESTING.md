@@ -8,6 +8,8 @@ After building, run `npm run test:package` to verify the npm file manifest inclu
 
 The JUnit reporter replaces characters forbidden by XML 1.0 with the Unicode replacement character. It preserves tabs and line breaks in failure messages through character references so CI parsers can read them back.
 
+In GitHub Markdown reports, multiline findings stay in one table cell. Line breaks are displayed inside the cell, and characters such as pipes, backticks, and angle brackets are displayed literally.
+
 Omit `scenarios` to run the defaults. An explicit empty list is invalid and the CLI exits with code `2` before sending any requests, so CI cannot report a passing run with zero checks.
 
 For an authorized integration environment:

@@ -23,6 +23,23 @@ describe('reporters', () => {
     expect(toMarkdown(report)).toContain('| FAIL | malformed-signature |');
   });
 
+  it('keeps multiline findings and literal Markdown inside one table cell', () => {
+    const first = report.results[0]!;
+    const markdown = toMarkdown({
+      ...report,
+      results: [{ ...first, reason: 'Expected A | B\r\nGot <tag> & *text*\nUse `value`\rDone' }],
+    });
+    const row = markdown.split('\n').find((line) => line.startsWith('| FAIL |'));
+    expect(row?.split('|')).toEqual([
+      '',
+      ' FAIL ',
+      ' malformed-signature ',
+      ' Expected A &#124; B<br>Got &#60;tag&#62; &#38; &#42;text&#42;<br>Use &#96;value&#96;<br>Done ',
+      ' 200 ',
+      '',
+    ]);
+  });
+
   it('escapes JUnit XML failure details', () => {
     expect(toJunit(report)).toContain('received &lt;200&gt;');
   });

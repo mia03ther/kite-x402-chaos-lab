@@ -12,9 +12,14 @@ const xmlAttribute = (value: string): string => value
   .replaceAll('\n', '&#10;')
   .replaceAll('\r', '&#13;');
 
+// Keep findings on a single table row while displaying their line breaks.
+const markdownFinding = (value: string): string => value
+  .replace(/[&<>|\\`*_\[\]~]/g, (character) => `&#${character.charCodeAt(0)};`)
+  .replace(/\r\n?|\n/g, '<br>');
+
 export const toMarkdown = (report: LabReport): string => {
   const rows = report.results.map((result) =>
-    `| ${result.passed ? 'PASS' : 'FAIL'} | ${result.id} | ${result.reason} | ${result.attempts.map((a) => a.status ?? 'error').join(', ')} |`,
+    `| ${result.passed ? 'PASS' : 'FAIL'} | ${result.id} | ${markdownFinding(result.reason)} | ${result.attempts.map((a) => a.status ?? 'error').join(', ')} |`,
   );
   return [
     '# Kite x402 Chaos Report',
