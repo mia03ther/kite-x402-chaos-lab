@@ -11,6 +11,8 @@ const [packed] = JSON.parse(execFileSync(
 const paths = new Set(packed.files.map(({ path }) => path));
 const required = [
   'dist/cli.js',
+  'dist/compare.js',
+  'dist/compare.d.ts',
   'dist/index.js',
   'dist/index.d.ts',
   'examples/kite-testnet.json',

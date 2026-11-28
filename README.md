@@ -26,6 +26,14 @@ The command writes:
 
 It exits with code `1` when a conformance check fails and `2` for invalid options, configuration, or runner errors. Unknown options and missing option values are rejected before any requests are sent. Omit `--out` to write to `reports`.
 
+## Compare saved reports
+
+```bash
+kite-chaos compare --baseline previous/report.json --current reports/report.json
+```
+
+The command reads both files locally and writes JSON with the scenario IDs that regressed or improved, plus counts for scenarios whose outcomes stayed the same. Both version 1 reports must record the same target and the same set of scenario IDs, with one result per scenario. The exit code is `1` for a new regression, `0` when no scenario went from passing to failing, and `2` when the reports cannot be compared. Scenarios that already failed in the baseline are counted separately.
+
 ## Scenario contract
 
 The configured body and headers form the valid baseline. Each scenario applies one controlled mutation. Single-request checks pass only when the service returns a configured rejection status. Replay checks send the exact same mutated request twice and pass only when the first call succeeds and the second is rejected.

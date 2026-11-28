@@ -1,4 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 describe('CLI option validation', () => {
@@ -22,5 +25,41 @@ describe('CLI option validation', () => {
     const result = run('--out', 'custom');
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('ENOENT');
+  });
+});
+
+describe('CLI report comparison', () => {
+  it('emits JSON and distinguishes new failures, existing failures and invalid files', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kite-compare-'));
+    const baseline = join(dir, 'baseline.json');
+    const current = join(dir, 'current.json');
+    const run = () => spawnSync(process.execPath, [
+      '--import', 'tsx', 'src/cli.ts', 'compare', '--baseline', baseline, '--current', current,
+    ], { encoding: 'utf8' });
+    const save = (path: string, passed: boolean) => writeFileSync(path, JSON.stringify({
+      schemaVersion: 1,
+      target: 'https://example.com/pay',
+      results: [{ id: 'wrong-chain-id', passed }],
+    }));
+
+    try {
+      save(baseline, true);
+      save(current, false);
+      const regressed = run();
+      expect(regressed.status).toBe(1);
+      expect(JSON.parse(regressed.stdout)).toMatchObject({ regressions: ['wrong-chain-id'] });
+
+      save(baseline, false);
+      const unchanged = run();
+      expect(unchanged.status).toBe(0);
+      expect(JSON.parse(unchanged.stdout)).toMatchObject({ regressions: [], unchanged: { failed: 1 } });
+
+      writeFileSync(current, 'invalid fixture contents');
+      const invalid = run();
+      expect(invalid.status).toBe(2);
+      expect(invalid.stderr.trim()).toBe('Current report is not valid JSON');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
