@@ -1,3 +1,4 @@
+import type { ReportComparison } from './compare.js';
 import type { LabReport } from './types.js';
 
 // XML 1.0 forbids some code points even in character references. Escape allowed
@@ -12,14 +13,14 @@ const xmlAttribute = (value: string): string => value
   .replaceAll('\n', '&#10;')
   .replaceAll('\r', '&#13;');
 
-// Keep findings on a single table row while displaying their line breaks.
-const markdownFinding = (value: string): string => value
+// Keep a cell on a single table row while displaying its line breaks.
+const markdownCell = (value: string): string => value
   .replace(/[&<>|\\`*_\[\]~]/g, (character) => `&#${character.charCodeAt(0)};`)
   .replace(/\r\n?|\n/g, '<br>');
 
 export const toMarkdown = (report: LabReport): string => {
   const rows = report.results.map((result) =>
-    `| ${result.passed ? 'PASS' : 'FAIL'} | ${result.id} | ${markdownFinding(result.reason)} | ${result.attempts.map((a) => a.status ?? 'error').join(', ')} |`,
+    `| ${result.passed ? 'PASS' : 'FAIL'} | ${result.id} | ${markdownCell(result.reason)} | ${result.attempts.map((a) => a.status ?? 'error').join(', ')} |`,
   );
   return [
     '# Kite x402 Chaos Report',
@@ -34,6 +35,29 @@ export const toMarkdown = (report: LabReport): string => {
     '',
   ].join('\n');
 };
+
+export function comparisonToMarkdown(comparison: ReportComparison): string {
+  const lines = [
+    '# Kite x402 Report Comparison',
+    '',
+    `- New failures: ${comparison.regressions.length}`,
+    `- Recovered: ${comparison.improvements.length}`,
+    `- Still passing: ${comparison.unchanged.passed}`,
+    `- Still failing: ${comparison.unchanged.failed}`,
+    '',
+  ];
+  if (comparison.regressions.length === 0 && comparison.improvements.length === 0) {
+    lines.push('No scenario outcomes changed.');
+  } else {
+    lines.push(
+      '| Change | Scenario |',
+      '| --- | --- |',
+      ...comparison.regressions.map((id) => `| New failure | ${markdownCell(id)} |`),
+      ...comparison.improvements.map((id) => `| Recovered | ${markdownCell(id)} |`),
+    );
+  }
+  return [...lines, ''].join('\n');
+}
 
 export const toJunit = (report: LabReport): string => {
   const cases = report.results.map((result) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toJunit, toMarkdown } from '../src/reporters.js';
+import { comparisonToMarkdown, toJunit, toMarkdown } from '../src/reporters.js';
 import type { LabReport } from '../src/types.js';
 
 const report: LabReport = {
@@ -19,6 +19,17 @@ const report: LabReport = {
 };
 
 describe('reporters', () => {
+  it('renders new failures and recoveries with literal scenario IDs', () => {
+    const markdown = comparisonToMarkdown({
+      regressions: ['A | B'],
+      improvements: ['<C>\nD'],
+      unchanged: { passed: 2, failed: 3 },
+    });
+    expect(markdown).toContain('- Still failing: 3');
+    expect(markdown).toContain('| New failure | A &#124; B |');
+    expect(markdown).toContain('| Recovered | &#60;C&#62;<br>D |');
+  });
+
   it('renders a readable Markdown result', () => {
     expect(toMarkdown(report)).toContain('| FAIL | malformed-signature |');
   });
