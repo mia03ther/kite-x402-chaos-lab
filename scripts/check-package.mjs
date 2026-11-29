@@ -1,14 +1,11 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const npm = process.env.npm_execpath;
 assert.ok(npm, 'Run this check with npm run test:package');
-const [packed] = JSON.parse(execFileSync(
-  process.execPath,
-  [npm, 'pack', '--dry-run', '--json', '--ignore-scripts'],
-  { encoding: 'utf8' },
-));
-const paths = new Set(packed.files.map(({ path }) => path));
 const required = [
   'dist/cli.js',
   'dist/compare.js',
@@ -23,6 +20,47 @@ const required = [
   'README.md',
   'LICENSE',
 ];
-const missing = required.filter((path) => !paths.has(path));
-assert.deepEqual(missing, [], 'npm package is missing runtime files or README link targets');
-console.log('npm package contains the CLI, library, sample config, and documentation');
+
+const workspace = mkdtempSync(join(tmpdir(), 'kite-package-'));
+const options = { cwd: workspace, encoding: 'utf8', timeout: 45_000 };
+try {
+  const [packed] = JSON.parse(execFileSync(process.execPath, [
+    npm, 'pack', '--json', '--ignore-scripts', '--offline', '--pack-destination', workspace,
+  ], { encoding: 'utf8', timeout: options.timeout }));
+  const paths = new Set(packed.files.map(({ path }) => path));
+  const missing = required.filter((path) => !paths.has(path));
+  assert.deepEqual(missing, [], 'npm package is missing runtime files or README link targets');
+
+  execFileSync(process.execPath, [
+    npm, 'install', '--offline', '--ignore-scripts', '--no-audit', '--no-fund',
+    join(workspace, packed.filename),
+  ], options);
+
+  const baseline = {
+    schemaVersion: 1,
+    target: 'https://example.com/pay',
+    results: [{ id: 'wrong-chain-id', passed: true }],
+  };
+  const current = { ...baseline, results: [{ id: 'wrong-chain-id', passed: false }] };
+  writeFileSync(join(workspace, 'baseline.json'), JSON.stringify(baseline));
+  writeFileSync(join(workspace, 'current.json'), JSON.stringify(current));
+
+  execFileSync(process.execPath, ['--input-type=module', '--eval', `
+    import assert from 'node:assert/strict';
+    import { readFileSync } from 'node:fs';
+    import { compareReports } from 'kite-x402-chaos-lab';
+    const report = JSON.parse(readFileSync('baseline.json', 'utf8'));
+    assert.deepEqual(compareReports(report, report).unchanged, { passed: 1, failed: 0 });
+  `], options);
+
+  const regression = spawnSync(process.execPath, [
+    npm, 'exec', '--offline', '--', 'kite-chaos',
+    'compare', '--baseline', 'baseline.json', '--current', 'current.json',
+  ], options);
+  if (regression.error) throw regression.error;
+  assert.equal(regression.status, 1, regression.stderr || 'Installed CLI must return 1 for a new regression');
+  assert.deepEqual(JSON.parse(regression.stdout).regressions, ['wrong-chain-id']);
+  console.log('Installed npm package passes the public import and CLI smoke checks');
+} finally {
+  rmSync(workspace, { recursive: true, force: true });
+}
