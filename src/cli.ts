@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { constants } from 'node:fs';
-import { access, mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { constants, type BigIntStats } from 'node:fs';
+import { access, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareReports } from './compare.js';
@@ -22,7 +22,9 @@ async function run(args: string[]): Promise<number> {
   });
   if (!values.config || values.out === '') usage();
   const output = resolve(values.out ?? 'reports');
-  const config = await loadConfig(resolve(values.config));
+  const configPath = await realpath(resolve(values.config));
+  const config = await loadConfig(configPath);
+  const configEntry = await stat(configPath, { bigint: true });
   const reports = {
     json: resolve(output, 'report.json'),
     markdown: resolve(output, 'report.md'),
@@ -30,7 +32,7 @@ async function run(args: string[]): Promise<number> {
   };
   await mkdir(output, { recursive: true });
   await access(output, constants.W_OK);
-  await Promise.all(Object.values(reports).map(checkReportDestination));
+  await Promise.all(Object.values(reports).map((path) => checkReportDestination(path, configPath, configEntry)));
 
   const report = await runLab(config);
   await Promise.all([
@@ -43,13 +45,18 @@ async function run(args: string[]): Promise<number> {
   return report.failed > 0 ? 1 : 0;
 }
 
-async function checkReportDestination(path: string): Promise<void> {
-  const entry = await stat(path).catch((error: NodeJS.ErrnoException) => {
+async function checkReportDestination(path: string, configPath: string, config: BigIntStats): Promise<void> {
+  const entry = await stat(path, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
     return undefined; // A new file can be created in the checked output directory.
   });
   if (!entry) return;
   if (!entry.isFile()) throw new Error(`Report destination is not a regular file: ${path}`);
+  // File identity catches hard links and symlinks as well as an exact path match.
+  const sameFile = config.ino === 0n
+    ? await realpath(path) === configPath
+    : entry.dev === config.dev && entry.ino === config.ino;
+  if (sameFile) throw new Error(`Report destination would overwrite the input config: ${path}`);
   await access(path, constants.W_OK);
 }
 

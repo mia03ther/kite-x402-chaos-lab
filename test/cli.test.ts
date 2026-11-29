@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,28 +29,28 @@ describe('CLI option validation', () => {
 });
 
 describe('CLI report destinations', () => {
-  it.each(['output is a file', 'report is a directory', 'reports are writable'])(
+  it.each(['output is a file', 'report is a directory', 'report is the config', 'report is linked to the config', 'reports are writable'])(
     'checks destinations before starting a run when %s',
     (fixture) => {
       const dir = mkdtempSync(join(tmpdir(), 'kite-output-'));
-      const config = join(dir, 'config.json');
       const output = join(dir, 'reports');
       const report = join(output, 'report.json');
+      const config = fixture === 'report is the config' ? report : join(dir, 'config.json');
+      const configContents = JSON.stringify({
+        target: 'https://example.com/pay',
+        scenarios: ['wrong-chain-id'],
+      });
       // Inject a local mock and record whether the CLI reached the request phase.
       const mockFetch = Buffer.from(
         'globalThis.fetch = async () => { console.error("transport called"); return new Response(null, { status: 400 }); };',
       ).toString('base64');
       try {
-        writeFileSync(config, JSON.stringify({
-          target: 'https://example.com/pay',
-          scenarios: ['wrong-chain-id'],
-        }));
         if (fixture === 'output is a file') writeFileSync(output, 'existing file');
         else if (fixture === 'report is a directory') mkdirSync(report, { recursive: true });
-        else {
-          mkdirSync(output);
-          writeFileSync(report, 'previous report');
-        }
+        else mkdirSync(output);
+        writeFileSync(config, configContents);
+        if (fixture === 'report is linked to the config') linkSync(config, report);
+        if (fixture === 'reports are writable') writeFileSync(report, 'previous report');
 
         const result = spawnSync(process.execPath, [
           '--import', 'tsx', '--import', `data:text/javascript;base64,${mockFetch}`,
@@ -66,6 +66,10 @@ describe('CLI report destinations', () => {
           expect(result.status).toBe(2);
           expect(result.stderr).not.toContain('transport called');
           if (fixture === 'report is a directory') expect(result.stderr).toContain('report.json');
+          if (fixture === 'report is the config' || fixture === 'report is linked to the config') {
+            expect(result.stderr).toContain('would overwrite the input config');
+          }
+          expect(readFileSync(config, 'utf8')).toBe(configContents);
         }
       } finally {
         rmSync(dir, { recursive: true, force: true });

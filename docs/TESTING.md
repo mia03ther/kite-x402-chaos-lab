@@ -14,7 +14,7 @@ Omit `scenarios` to run the defaults. An explicit empty list is invalid and the 
 
 Each scenario ID may appear only once in a run. Repeated IDs are rejected before sending requests so every generated report can be used for offline comparisons.
 
-The CLI creates and checks the output directory before running any scenarios. Existing report destinations must be writable regular files. A path conflict, such as a directory named `report.json`, exits with code `2` before any requests are sent.
+The CLI creates and checks the output directory before running any scenarios. Existing report destinations must be writable regular files. A path conflict, such as a directory named `report.json` or a report path that points to the input config, exits with code `2` before any requests are sent.
 
 For an authorized integration environment:
 
