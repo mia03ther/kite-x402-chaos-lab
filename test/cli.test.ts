@@ -104,6 +104,10 @@ describe('CLI report comparison', () => {
       expect(unchanged.status).toBe(0);
       expect(JSON.parse(unchanged.stdout)).toMatchObject({ regressions: [], unchanged: { failed: 1 } });
 
+      const strict = run('--fail-on', 'any-failure', '--format', 'markdown');
+      expect(strict.status).toBe(1);
+      expect(strict.stdout).toContain('- Still failing: 1');
+
       const unchangedMarkdown = run('--format', 'markdown');
       expect(unchangedMarkdown.status).toBe(0);
       expect(unchangedMarkdown.stdout).toContain('No scenario outcomes changed.');
@@ -111,6 +115,15 @@ describe('CLI report comparison', () => {
       const unsupported = run('--format', 'html');
       expect(unsupported.status).toBe(2);
       expect(unsupported.stderr).toContain('Compare format must be json or markdown');
+
+      save(current, true);
+      const recovered = run('--fail-on', 'any-failure');
+      expect(recovered.status).toBe(0);
+      expect(JSON.parse(recovered.stdout)).toMatchObject({ improvements: ['wrong-chain-id'] });
+
+      const unknownPolicy = run('--fail-on', 'unknown');
+      expect(unknownPolicy.status).toBe(2);
+      expect(unknownPolicy.stderr).toContain('Compare fail-on policy must be regression or any-failure');
 
       writeFileSync(current, 'invalid fixture contents');
       const invalid = run();

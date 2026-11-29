@@ -11,6 +11,7 @@ import { runLab } from './runner.js';
 function usage(): never {
   console.error('Usage: kite-chaos run --config <file> [--out <directory>]');
   console.error('       kite-chaos compare --baseline <report.json> --current <report.json> [--format json|markdown]');
+  console.error('           [--fail-on regression|any-failure]');
   process.exit(2);
 }
 
@@ -59,11 +60,16 @@ async function compare(args: string[]): Promise<number> {
       baseline: { type: 'string' },
       current: { type: 'string' },
       format: { type: 'string', default: 'json' },
+      'fail-on': { type: 'string', default: 'regression' },
     },
   });
   if (!values.baseline || !values.current) usage();
   if (values.format !== 'json' && values.format !== 'markdown') {
     throw new Error('Compare format must be json or markdown');
+  }
+  const failOn = values['fail-on'];
+  if (failOn !== 'regression' && failOn !== 'any-failure') {
+    throw new Error('Compare fail-on policy must be regression or any-failure');
   }
   const [baseline, current] = await Promise.all([
     readReport(values.baseline, 'Baseline'),
@@ -73,7 +79,9 @@ async function compare(args: string[]): Promise<number> {
   process.stdout.write(values.format === 'markdown'
     ? comparisonToMarkdown(comparison)
     : `${JSON.stringify(comparison, null, 2)}\n`);
-  return comparison.regressions.length > 0 ? 1 : 0;
+  const hasBlockingFailure = comparison.regressions.length > 0
+    || (failOn === 'any-failure' && comparison.unchanged.failed > 0);
+  return hasBlockingFailure ? 1 : 0;
 }
 
 async function readReport(path: string, label: string): Promise<unknown> {
