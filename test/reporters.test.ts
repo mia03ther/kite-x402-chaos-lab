@@ -30,6 +30,13 @@ describe('reporters', () => {
     expect(markdown).toContain('| Recovered | &#60;C&#62;<br>D |');
   });
 
+  it('lists persistent failures when present and accepts earlier summary objects', () => {
+    const comparison = { regressions: [], improvements: [], unchanged: { passed: 1, failed: 1 } };
+    expect(comparisonToMarkdown(comparison)).toContain('- Still failing: 1');
+    expect(comparisonToMarkdown({ ...comparison, stillFailing: ['A | B'] }))
+      .toContain('| Still failing | A &#124; B |');
+  });
+
   it('renders a readable Markdown result', () => {
     expect(toMarkdown(report)).toContain('| FAIL | malformed-signature |');
   });

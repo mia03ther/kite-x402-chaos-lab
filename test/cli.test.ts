@@ -122,15 +122,19 @@ describe('CLI report comparison', () => {
       save(baseline, false);
       const unchanged = run();
       expect(unchanged.status).toBe(0);
-      expect(JSON.parse(unchanged.stdout)).toMatchObject({ regressions: [], unchanged: { failed: 1 } });
+      expect(JSON.parse(unchanged.stdout)).toMatchObject({
+        regressions: [],
+        stillFailing: ['wrong-chain-id'],
+        unchanged: { failed: 1 },
+      });
 
       const strict = run('--fail-on', 'any-failure', '--format', 'markdown');
       expect(strict.status).toBe(1);
-      expect(strict.stdout).toContain('- Still failing: 1');
+      expect(strict.stdout).toContain('| Still failing | wrong-chain-id |');
 
       const unchangedMarkdown = run('--format', 'markdown');
       expect(unchangedMarkdown.status).toBe(0);
-      expect(unchangedMarkdown.stdout).toContain('No scenario outcomes changed.');
+      expect(unchangedMarkdown.stdout).toContain('| Still failing | wrong-chain-id |');
 
       const unsupported = run('--format', 'html');
       expect(unsupported.status).toBe(2);

@@ -32,7 +32,7 @@ It exits with code `1` when a conformance check fails and `2` for invalid option
 kite-chaos compare --baseline previous/report.json --current reports/report.json
 ```
 
-The command reads both files locally and writes JSON with the scenario IDs that regressed or improved, plus counts for scenarios whose outcomes stayed the same. Both version 1 reports must record the same target and the same set of scenario IDs, with one result per scenario.
+The command reads both files locally and writes JSON with the IDs of new failures, recoveries, and persistent failures (`stillFailing`). It also reports counts for scenarios whose outcomes stayed the same. Both version 1 reports must record the same target and the same set of scenario IDs, with one result per scenario.
 
 By default, `--fail-on regression` exits with code `1` only for new failures. Set `--fail-on any-failure` for a release gate that also blocks when a scenario remains failing in the current report. If the selected policy allows the comparison, the exit code is `0`. Invalid arguments and incomparable reports exit with code `2`.
 

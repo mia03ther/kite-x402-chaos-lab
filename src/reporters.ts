@@ -46,15 +46,15 @@ export function comparisonToMarkdown(comparison: ReportComparison): string {
     `- Still failing: ${comparison.unchanged.failed}`,
     '',
   ];
-  if (comparison.regressions.length === 0 && comparison.improvements.length === 0) {
+  const rows = [
+    ...comparison.regressions.map((id) => `| New failure | ${markdownCell(id)} |`),
+    ...(comparison.stillFailing ?? []).map((id) => `| Still failing | ${markdownCell(id)} |`),
+    ...comparison.improvements.map((id) => `| Recovered | ${markdownCell(id)} |`),
+  ];
+  if (rows.length === 0) {
     lines.push('No scenario outcomes changed.');
   } else {
-    lines.push(
-      '| Change | Scenario |',
-      '| --- | --- |',
-      ...comparison.regressions.map((id) => `| New failure | ${markdownCell(id)} |`),
-      ...comparison.improvements.map((id) => `| Recovered | ${markdownCell(id)} |`),
-    );
+    lines.push('| Outcome | Scenario |', '| --- | --- |', ...rows);
   }
   return [...lines, ''].join('\n');
 }

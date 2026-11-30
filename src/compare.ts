@@ -2,6 +2,8 @@ export interface ReportComparison {
   regressions: string[];
   improvements: string[];
   unchanged: { passed: number; failed: number };
+  /** Available on comparisons returned by compareReports. */
+  stillFailing?: string[];
 }
 
 function readResults(report: unknown, label: string): { target: string; results: Map<string, boolean> } {
@@ -30,7 +32,10 @@ function readResults(report: unknown, label: string): { target: string; results:
 }
 
 /** Compare outcomes from saved reports without reading evidence or contacting the target. */
-export function compareReports(baselineReport: unknown, currentReport: unknown): ReportComparison {
+export function compareReports(
+  baselineReport: unknown,
+  currentReport: unknown,
+): ReportComparison & { stillFailing: string[] } {
   const baseline = readResults(baselineReport, 'Baseline');
   const current = readResults(currentReport, 'Current');
   if (baseline.target !== current.target) throw new Error('Reports must record the same target');
@@ -41,13 +46,15 @@ export function compareReports(baselineReport: unknown, currentReport: unknown):
   }
 
   const comparison: ReportComparison = { regressions: [], improvements: [], unchanged: { passed: 0, failed: 0 } };
+  const stillFailing: string[] = [];
   for (const id of ids) {
     const wasPassing = baseline.results.get(id);
     const isPassing = current.results.get(id);
     if (wasPassing && !isPassing) comparison.regressions.push(id);
     else if (!wasPassing && isPassing) comparison.improvements.push(id);
     else if (isPassing) comparison.unchanged.passed++;
-    else comparison.unchanged.failed++;
+    else stillFailing.push(id);
   }
-  return comparison;
+  comparison.unchanged.failed = stillFailing.length;
+  return { ...comparison, stillFailing };
 }

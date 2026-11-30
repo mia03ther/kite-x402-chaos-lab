@@ -14,6 +14,7 @@ describe('compareReports', () => {
     expect(compareReports(baseline, current)).toEqual({
       regressions: ['wrong-chain-id'],
       improvements: ['expired-authorization'],
+      stillFailing: ['receipt-replay'],
       unchanged: { passed: 1, failed: 1 },
     });
   });
