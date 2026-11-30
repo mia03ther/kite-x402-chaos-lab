@@ -29,7 +29,14 @@ describe('CLI option validation', () => {
 });
 
 describe('CLI report destinations', () => {
-  it.each(['output is a file', 'report is a directory', 'report is the config', 'report is linked to the config', 'reports are writable'])(
+  it.each([
+    'output is a file',
+    'report is a directory',
+    'report is the config',
+    'report is linked to the config',
+    'two reports share a file',
+    'reports are writable',
+  ])(
     'checks destinations before starting a run when %s',
     (fixture) => {
       const dir = mkdtempSync(join(tmpdir(), 'kite-output-'));
@@ -50,6 +57,10 @@ describe('CLI report destinations', () => {
         else mkdirSync(output);
         writeFileSync(config, configContents);
         if (fixture === 'report is linked to the config') linkSync(config, report);
+        if (fixture === 'two reports share a file') {
+          writeFileSync(report, 'previous report');
+          linkSync(report, join(output, 'report.md'));
+        }
         if (fixture === 'reports are writable') writeFileSync(report, 'previous report');
 
         const result = spawnSync(process.execPath, [
@@ -68,6 +79,11 @@ describe('CLI report destinations', () => {
           if (fixture === 'report is a directory') expect(result.stderr).toContain('report.json');
           if (fixture === 'report is the config' || fixture === 'report is linked to the config') {
             expect(result.stderr).toContain('would overwrite the input config');
+          }
+          if (fixture === 'two reports share a file') {
+            expect(result.stderr).toContain('Report destinations must point to different files');
+            expect(readFileSync(report, 'utf8')).toBe('previous report');
+            expect(readFileSync(join(output, 'report.md'), 'utf8')).toBe('previous report');
           }
           expect(readFileSync(config, 'utf8')).toBe(configContents);
         }

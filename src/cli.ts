@@ -24,7 +24,7 @@ async function run(args: string[]): Promise<number> {
   const output = resolve(values.out ?? 'reports');
   const configPath = await realpath(resolve(values.config));
   const config = await loadConfig(configPath);
-  const configEntry = await stat(configPath, { bigint: true });
+  const configIdentity = await fileIdentity(configPath, await stat(configPath, { bigint: true }));
   const reports = {
     json: resolve(output, 'report.json'),
     markdown: resolve(output, 'report.md'),
@@ -32,7 +32,13 @@ async function run(args: string[]): Promise<number> {
   };
   await mkdir(output, { recursive: true });
   await access(output, constants.W_OK);
-  await Promise.all(Object.values(reports).map((path) => checkReportDestination(path, configPath, configEntry)));
+  const reportIdentities = new Set<string>();
+  for (const path of Object.values(reports)) {
+    const identity = await checkReportDestination(path, configIdentity);
+    if (identity === undefined) continue;
+    if (reportIdentities.has(identity)) throw new Error(`Report destinations must point to different files. Check ${path}`);
+    reportIdentities.add(identity);
+  }
 
   const report = await runLab(config);
   await Promise.all([
@@ -45,19 +51,22 @@ async function run(args: string[]): Promise<number> {
   return report.failed > 0 ? 1 : 0;
 }
 
-async function checkReportDestination(path: string, configPath: string, config: BigIntStats): Promise<void> {
+// A device and inode pair identifies the same file even through hard links.
+async function fileIdentity(path: string, entry: BigIntStats): Promise<string> {
+  return entry.ino === 0n ? `path:${await realpath(path)}` : `inode:${entry.dev}:${entry.ino}`;
+}
+
+async function checkReportDestination(path: string, configIdentity: string): Promise<string | undefined> {
   const entry = await stat(path, { bigint: true }).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
     return undefined; // A new file can be created in the checked output directory.
   });
   if (!entry) return;
   if (!entry.isFile()) throw new Error(`Report destination is not a regular file: ${path}`);
-  // File identity catches hard links and symlinks as well as an exact path match.
-  const sameFile = config.ino === 0n
-    ? await realpath(path) === configPath
-    : entry.dev === config.dev && entry.ino === config.ino;
-  if (sameFile) throw new Error(`Report destination would overwrite the input config: ${path}`);
+  const identity = await fileIdentity(path, entry);
+  if (identity === configIdentity) throw new Error(`Report destination would overwrite the input config: ${path}`);
   await access(path, constants.W_OK);
+  return identity;
 }
 
 async function compare(args: string[]): Promise<number> {

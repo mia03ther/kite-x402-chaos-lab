@@ -16,6 +16,8 @@ Each scenario ID may appear only once in a run. Repeated IDs are rejected before
 
 The CLI creates and checks the output directory before running any scenarios. Existing report destinations must be writable regular files. A path conflict, such as a directory named `report.json` or a report path that points to the input config, exits with code `2` before any requests are sent.
 
+The CLI also rejects existing report destinations that resolve to the same file, such as hard links between `report.json` and `report.md`.
+
 For an authorized integration environment:
 
 1. copy `examples/kite-testnet.json`;
