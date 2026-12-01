@@ -31,6 +31,13 @@ function readResults(report: unknown, label: string): { target: string; results:
   return { target: report.target, results };
 }
 
+function describeScenarioIds(ids: string[]): string {
+  // Keep diagnostics compact and quote IDs so whitespace cannot add log lines.
+  const preview = ids.slice(0, 10).map((id) => JSON.stringify(id.length > 80 ? `${id.slice(0, 80)}…` : id));
+  const remaining = ids.length - preview.length;
+  return remaining > 0 ? `${preview.join(', ')} (+${remaining} more)` : preview.join(', ');
+}
+
 /** Compare outcomes from saved reports without reading evidence or contacting the target. */
 export function compareReports(
   baselineReport: unknown,
@@ -41,8 +48,13 @@ export function compareReports(
   if (baseline.target !== current.target) throw new Error('Reports must record the same target');
 
   const ids = [...baseline.results.keys()].sort();
-  if (ids.length !== current.results.size || ids.some((id) => !current.results.has(id))) {
-    throw new Error('Reports must contain the same scenario IDs');
+  const missing = ids.filter((id) => !current.results.has(id));
+  const extra = [...current.results.keys()].filter((id) => !baseline.results.has(id)).sort();
+  if (missing.length > 0 || extra.length > 0) {
+    const details = [];
+    if (missing.length > 0) details.push(`Missing from current report: ${describeScenarioIds(missing)}`);
+    if (extra.length > 0) details.push(`Only in current report: ${describeScenarioIds(extra)}`);
+    throw new Error(['Reports must contain the same scenario IDs', ...details].join('. '));
   }
 
   const comparison: ReportComparison = { regressions: [], improvements: [], unchanged: { passed: 0, failed: 0 } };

@@ -27,6 +27,22 @@ describe('compareReports', () => {
       .toThrow('same scenario IDs');
   });
 
+  it('identifies the missing and extra IDs in a stable order', () => {
+    const baseline = report({ z: true, a: true, shared: false });
+    const current = report({ y: true, b: true, shared: false });
+    expect(() => compareReports(baseline, current)).toThrow(
+      'Missing from current report: "a", "z". Only in current report: "b", "y"',
+    );
+  });
+
+  it('bounds the mismatch preview and quotes IDs containing newlines', () => {
+    const extra = { shared: false, 'a\nb': true, ...Object.fromEntries(
+      Array.from({ length: 11 }, (_, index) => [`z-${String(index).padStart(2, '0')}`, true]),
+    ) };
+    expect(() => compareReports(report({ shared: false }), report(extra)))
+      .toThrow(/Only in current report: "a\\nb".*\(\+2 more\)/);
+  });
+
   it('rejects incompatible versions, empty reports, malformed outcomes and duplicates', () => {
     const baseline = report({ 'wrong-chain-id': true });
     expect(() => compareReports({ ...baseline, schemaVersion: 2 }, baseline)).toThrow('version 1 report');

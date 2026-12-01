@@ -102,10 +102,10 @@ describe('CLI report comparison', () => {
     const run = (...args: string[]) => spawnSync(process.execPath, [
       '--import', 'tsx', 'src/cli.ts', 'compare', '--baseline', baseline, '--current', current, ...args,
     ], { encoding: 'utf8' });
-    const save = (path: string, passed: boolean, prefix = '') => writeFileSync(path, prefix + JSON.stringify({
+    const save = (path: string, passed: boolean, prefix = '', id = 'wrong-chain-id') => writeFileSync(path, prefix + JSON.stringify({
       schemaVersion: 1,
       target: 'https://example.com/pay',
-      results: [{ id: 'wrong-chain-id', passed }],
+      results: [{ id, passed }],
     }));
 
     try {
@@ -148,6 +148,13 @@ describe('CLI report comparison', () => {
       const unknownPolicy = run('--fail-on', 'unknown');
       expect(unknownPolicy.status).toBe(2);
       expect(unknownPolicy.stderr).toContain('Compare fail-on policy must be regression or any-failure');
+
+      save(current, true, '', 'expired-authorization');
+      const mismatch = run();
+      expect(mismatch.status).toBe(2);
+      expect(mismatch.stdout).toBe('');
+      expect(mismatch.stderr).toContain('Missing from current report: "wrong-chain-id"');
+      expect(mismatch.stderr).toContain('Only in current report: "expired-authorization"');
 
       writeFileSync(current, 'invalid fixture contents');
       const invalid = run();
