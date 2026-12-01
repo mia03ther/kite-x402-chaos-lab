@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readJson } from './read-json.js';
 import type { LabConfig, ScenarioKind } from './types.js';
 
 const supported = new Set<ScenarioKind>([
@@ -24,7 +24,7 @@ export function resolveScenarios(scenarios: LabConfig['scenarios']): ScenarioKin
 }
 
 export async function loadConfig(path: string): Promise<LabConfig> {
-  const raw: unknown = JSON.parse(await readFile(path, 'utf8'));
+  const raw = await readJson(path, 'Config file');
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('config must be a JSON object');
   const config = raw as LabConfig;
   if (typeof config.target !== 'string') throw new Error('target must be a URL string');

@@ -102,7 +102,7 @@ describe('CLI report comparison', () => {
     const run = (...args: string[]) => spawnSync(process.execPath, [
       '--import', 'tsx', 'src/cli.ts', 'compare', '--baseline', baseline, '--current', current, ...args,
     ], { encoding: 'utf8' });
-    const save = (path: string, passed: boolean) => writeFileSync(path, JSON.stringify({
+    const save = (path: string, passed: boolean, prefix = '') => writeFileSync(path, prefix + JSON.stringify({
       schemaVersion: 1,
       target: 'https://example.com/pay',
       results: [{ id: 'wrong-chain-id', passed }],
@@ -110,7 +110,7 @@ describe('CLI report comparison', () => {
 
     try {
       save(baseline, true);
-      save(current, false);
+      save(current, false, '\uFEFF');
       const regressed = run();
       expect(regressed.status).toBe(1);
       expect(JSON.parse(regressed.stdout)).toMatchObject({ regressions: ['wrong-chain-id'] });

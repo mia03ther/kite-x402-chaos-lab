@@ -1,4 +1,4 @@
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,6 +18,24 @@ describe('loadConfig', () => {
     const path = join(dir, 'config.json');
     await writeFile(path, JSON.stringify({ target: 'https://example.com/pay', timeoutMs: 1000 }));
     await expect(loadConfig(path)).resolves.toMatchObject({ target: 'https://example.com/pay' });
+  });
+
+  it('accepts a UTF-8 BOM and omits source text from JSON syntax errors', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'kite-chaos-'));
+    const path = join(dir, 'config.json');
+    try {
+      const config = { target: 'https://example.com/pay' };
+      await writeFile(path, '\uFEFF' + JSON.stringify(config));
+      await expect(loadConfig(path)).resolves.toEqual(config);
+
+      await writeFile(path, '\uFEFFfixture-only-value');
+      await expect(loadConfig(path)).rejects.toMatchObject({
+        name: 'SyntaxError',
+        message: 'Config file is not valid JSON',
+      });
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 
   it('rejects duplicate scenario IDs and preserves the order of unique IDs', async () => {

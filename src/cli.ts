@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { compareReports } from './compare.js';
 import { loadConfig } from './config.js';
+import { readJson } from './read-json.js';
 import { comparisonToMarkdown, toJunit, toMarkdown } from './reporters.js';
 import { runLab } from './runner.js';
 
@@ -93,8 +94,8 @@ async function compare(args: string[]): Promise<number> {
     throw new Error('Compare fail-on policy must be regression or any-failure');
   }
   const [baseline, current] = await Promise.all([
-    readReport(values.baseline, 'Baseline'),
-    readReport(values.current, 'Current'),
+    readJson(values.baseline, 'Baseline report'),
+    readJson(values.current, 'Current report'),
   ]);
   const comparison = compareReports(baseline, current);
   process.stdout.write(values.format === 'markdown'
@@ -103,15 +104,6 @@ async function compare(args: string[]): Promise<number> {
   const hasBlockingFailure = comparison.regressions.length > 0
     || (failOn === 'any-failure' && comparison.unchanged.failed > 0);
   return hasBlockingFailure ? 1 : 0;
-}
-
-async function readReport(path: string, label: string): Promise<unknown> {
-  const contents = await readFile(path, 'utf8');
-  try {
-    return JSON.parse(contents);
-  } catch {
-    throw new Error(`${label} report is not valid JSON`);
-  }
 }
 
 const [command, ...args] = process.argv.slice(2);
