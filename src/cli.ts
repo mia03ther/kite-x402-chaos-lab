@@ -8,10 +8,15 @@ import { loadConfig } from './config.js';
 import { comparisonToMarkdown, toJunit, toMarkdown } from './reporters.js';
 import { runLab } from './runner.js';
 
+const usageText = [
+  'Usage: kite-chaos run --config <file> [--out <directory>]',
+  '       kite-chaos compare --baseline <report.json> --current <report.json>',
+  '           [--format json|markdown] [--fail-on regression|any-failure]',
+  '       kite-chaos --help | --version',
+].join('\n');
+
 function usage(): never {
-  console.error('Usage: kite-chaos run --config <file> [--out <directory>]');
-  console.error('       kite-chaos compare --baseline <report.json> --current <report.json> [--format json|markdown]');
-  console.error('           [--fail-on regression|any-failure]');
+  console.error(usageText);
   process.exit(2);
 }
 
@@ -110,8 +115,17 @@ async function readReport(path: string, label: string): Promise<unknown> {
 }
 
 const [command, ...args] = process.argv.slice(2);
+const helpRequested = ['--help', '-h'].includes(command ?? '') && args.length === 0;
+const commandHelpRequested = (command === 'run' || command === 'compare')
+  && args.length === 1 && ['--help', '-h'].includes(args[0] ?? '');
+const versionRequested = ['--version', '-v'].includes(command ?? '') && args.length === 0;
 try {
-  if (command === 'run') process.exitCode = await run(args);
+  if (helpRequested || commandHelpRequested) console.log(usageText);
+  else if (versionRequested) {
+    const manifest = new URL('../package.json', import.meta.url);
+    const { version } = JSON.parse(await readFile(manifest, 'utf8')) as { version: string };
+    console.log(version);
+  } else if (command === 'run') process.exitCode = await run(args);
   else if (command === 'compare') process.exitCode = await compare(args);
   else usage();
 } catch (error) {

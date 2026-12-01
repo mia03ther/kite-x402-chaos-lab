@@ -12,6 +12,8 @@ An x402 service can return a successful payment while still being unsafe under r
 
 Requirements: Node.js 20 or later.
 
+For an installed CLI, use `kite-chaos --help` to see available commands or `kite-chaos --version` to print the installed package version.
+
 ```bash
 npm install
 npm run build

@@ -36,6 +36,15 @@ try {
     join(workspace, packed.filename),
   ], options);
 
+  const installedCli = [npm, 'exec', '--offline', '--', 'kite-chaos'];
+  const help = execFileSync(process.execPath, [...installedCli, '--help'], options);
+  assert.match(help, /kite-chaos run --config/);
+  assert.match(help, /kite-chaos compare --baseline/);
+  const compareHelp = execFileSync(process.execPath, [...installedCli, 'compare', '--help'], options);
+  assert.match(compareHelp, /--fail-on regression\|any-failure/);
+  const version = execFileSync(process.execPath, [...installedCli, '--version'], options);
+  assert.equal(version.trim(), packed.version);
+
   const baseline = {
     schemaVersion: 1,
     target: 'https://example.com/pay',
@@ -54,7 +63,7 @@ try {
   `], options);
 
   const regression = spawnSync(process.execPath, [
-    npm, 'exec', '--offline', '--', 'kite-chaos',
+    ...installedCli,
     'compare', '--baseline', 'baseline.json', '--current', 'current.json',
   ], options);
   if (regression.error) throw regression.error;
