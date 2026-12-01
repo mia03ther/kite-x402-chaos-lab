@@ -1,6 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { runLab, type Transport } from '../src/runner.js';
+import { describe, expect, it, vi } from 'vitest';
+import { fetchTransport, runLab, type Transport } from '../src/runner.js';
 import type { ScenarioKind } from '../src/types.js';
+
+describe('fetchTransport', () => {
+  it('asks Fetch to reject redirects and records the failure', async () => {
+    const target = 'https://example.com/pay';
+    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
+    try {
+      const result = await fetchTransport(target, { method: 'POST', headers: {}, body: '{}' }, 1000);
+      expect(fetch).toHaveBeenCalledExactlyOnceWith(target, expect.objectContaining({ redirect: 'error' }));
+      expect(result).toMatchObject({ error: 'fetch failed' });
+      expect(result).not.toHaveProperty('status');
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+});
 
 describe('runLab', () => {
   it.each<{ scenarios: ScenarioKind[]; error: string }>([

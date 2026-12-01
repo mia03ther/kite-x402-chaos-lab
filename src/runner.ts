@@ -13,6 +13,7 @@ export const fetchTransport: Transport = async (target, request, timeoutMs) => {
       method: request.method,
       headers: request.headers,
       body: request.body,
+      redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
     return {

@@ -14,6 +14,7 @@ The injectable transport keeps tests deterministic and will allow a future fault
 
 - No concurrency or unbounded retry loops.
 - Every request has an abort timeout.
+- The default Fetch transport rejects HTTP redirects and records the failed attempt. Configure the final endpoint URL directly.
 - Response capture is capped at 2,000 characters and common credentials, tokens, and signatures are redacted before reporting.
 - Credentials and sensitive query parameters are redacted from the target URL stored in reports.
 - The CLI never reads secrets from the config file by convention; authentication comes from the environment.
