@@ -12,6 +12,17 @@ describe('evidence redaction', () => {
     expect(result).toContain('[REDACTED]');
   });
 
+  it('redacts an entire JSON value containing escape sequences', () => {
+    const evidence = JSON.stringify({
+      token: 'sample"with\\escapes\nand a tail',
+      nested: { password: 'test\\path"suffix', note: 'keep this' },
+    });
+    expect(JSON.parse(redactText(evidence))).toEqual({
+      token: '[REDACTED]',
+      nested: { password: '[REDACTED]', note: 'keep this' },
+    });
+  });
+
   it('redacts credentials and sensitive query parameters without hiding routing data', () => {
     const result = redactUrl('https://alice:password@example.com/pay?token=abc&chainId=2368&api_key=xyz');
     expect(result).not.toContain('password');

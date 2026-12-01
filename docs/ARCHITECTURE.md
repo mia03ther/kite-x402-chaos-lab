@@ -16,6 +16,7 @@ The injectable transport keeps tests deterministic and will allow a future fault
 - Every request has an abort timeout.
 - The default Fetch transport rejects HTTP redirects and records the failed attempt. Configure the final endpoint URL directly.
 - Common credentials, tokens, and signatures are redacted before response evidence is truncated to 2,000 characters.
+- JSON string values under recognized sensitive keys are redacted in full, including values containing escaped quotes and backslashes.
 - Credentials and sensitive query parameters are redacted from the target URL stored in reports.
 - The CLI never reads secrets from the config file by convention; authentication comes from the environment.
 - Only HTTP and HTTPS targets are accepted.

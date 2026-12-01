@@ -1,6 +1,6 @@
 const sensitiveKey = /^(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token)$/i;
 const bearer = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
-const jsonSecret = /("(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token)"\s*:\s*")[^"]*(")/gi;
+const jsonSecret = /("(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token)"\s*:\s*")(?:\\[\s\S]|[^"\\])*(")/gi;
 const longHex = /\b0x[a-fA-F0-9]{64,}\b/g;
 
 export function redactText(value: string): string {
