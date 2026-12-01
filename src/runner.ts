@@ -19,7 +19,7 @@ export const fetchTransport: Transport = async (target, request, timeoutMs) => {
     return {
       status: response.status,
       durationMs: Math.round(performance.now() - start),
-      responseBody: redactText((await response.text()).slice(0, 2_000)),
+      responseBody: redactText(await response.text()).slice(0, 2_000),
     };
   } catch (error) {
     return {

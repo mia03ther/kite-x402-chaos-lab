@@ -3,6 +3,23 @@ import { fetchTransport, runLab, type Transport } from '../src/runner.js';
 import type { ScenarioKind } from '../src/types.js';
 
 describe('fetchTransport', () => {
+  it('redacts response text before applying the evidence length limit', async () => {
+    const body = JSON.stringify({
+      padding: 'x'.repeat(1950),
+      token: 'fixture-value'.repeat(20),
+      tail: 'z'.repeat(100),
+    });
+    const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(body));
+    try {
+      const result = await fetchTransport('https://example.com/pay', { method: 'POST', headers: {}, body: '{}' }, 1000);
+      expect(result.responseBody).toContain('[REDACTED]');
+      expect(result.responseBody).not.toContain('fixture-value');
+      expect(result.responseBody).toHaveLength(2000);
+    } finally {
+      fetch.mockRestore();
+    }
+  });
+
   it('asks Fetch to reject redirects and records the failure', async () => {
     const target = 'https://example.com/pay';
     const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('fetch failed'));
