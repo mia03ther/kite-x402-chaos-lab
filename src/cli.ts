@@ -3,16 +3,16 @@ import { constants, type BigIntStats } from 'node:fs';
 import { access, mkdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { compareReports } from './compare.js';
+import { compareReportDetails } from './compare.js';
 import { loadConfig } from './config.js';
 import { readJson } from './read-json.js';
-import { comparisonToMarkdown, toJunit, toMarkdown } from './reporters.js';
+import { comparisonToJunit, comparisonToMarkdown, toJunit, toMarkdown } from './reporters.js';
 import { runLab } from './runner.js';
 
 const usageText = [
   'Usage: kite-chaos run --config <file> [--out <directory>]',
   '       kite-chaos compare --baseline <report.json> --current <report.json>',
-  '           [--format json|markdown] [--fail-on regression|any-failure]',
+  '           [--format json|markdown|junit] [--fail-on regression|any-failure]',
   '       kite-chaos --help | --version',
 ].join('\n');
 
@@ -86,8 +86,8 @@ async function compare(args: string[]): Promise<number> {
     },
   });
   if (!values.baseline || !values.current) usage();
-  if (values.format !== 'json' && values.format !== 'markdown') {
-    throw new Error('Compare format must be json or markdown');
+  if (values.format !== 'json' && values.format !== 'markdown' && values.format !== 'junit') {
+    throw new Error('Compare format must be json, markdown, or junit');
   }
   const failOn = values['fail-on'];
   if (failOn !== 'regression' && failOn !== 'any-failure') {
@@ -97,12 +97,14 @@ async function compare(args: string[]): Promise<number> {
     readJson(values.baseline, 'Baseline report'),
     readJson(values.current, 'Current report'),
   ]);
-  const comparison = compareReports(baseline, current);
-  process.stdout.write(values.format === 'markdown'
-    ? comparisonToMarkdown(comparison)
-    : `${JSON.stringify(comparison, null, 2)}\n`);
+  const details = compareReportDetails(baseline, current);
+  const { comparison } = details;
+  const blockKnownFailures = failOn === 'any-failure';
+  if (values.format === 'markdown') process.stdout.write(comparisonToMarkdown(comparison));
+  else if (values.format === 'junit') process.stdout.write(comparisonToJunit(details, blockKnownFailures));
+  else process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
   const hasBlockingFailure = comparison.regressions.length > 0
-    || (failOn === 'any-failure' && comparison.unchanged.failed > 0);
+    || (blockKnownFailures && comparison.unchanged.failed > 0);
   return hasBlockingFailure ? 1 : 0;
 }
 

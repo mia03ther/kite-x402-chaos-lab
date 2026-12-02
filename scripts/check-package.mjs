@@ -69,6 +69,16 @@ try {
   if (regression.error) throw regression.error;
   assert.equal(regression.status, 1, regression.stderr || 'Installed CLI must return 1 for a new regression');
   assert.deepEqual(JSON.parse(regression.stdout).regressions, ['wrong-chain-id']);
+
+  const junit = spawnSync(process.execPath, [
+    ...installedCli,
+    'compare', '--baseline', 'current.json', '--current', 'current.json',
+    '--format', 'junit', '--fail-on', 'any-failure',
+  ], options);
+  if (junit.error) throw junit.error;
+  assert.equal(junit.status, 1, junit.stderr || 'Installed CLI must block persistent failures in strict mode');
+  assert.match(junit.stdout, /tests="1" failures="1" skipped="0"/);
+  assert.match(junit.stdout, /name="wrong-chain-id"><failure message="Still failing"/);
   console.log('Installed npm package passes the public import and CLI smoke checks');
 } finally {
   rmSync(workspace, { recursive: true, force: true });

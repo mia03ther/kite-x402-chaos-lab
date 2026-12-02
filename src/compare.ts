@@ -43,6 +43,10 @@ export function compareReports(
   baselineReport: unknown,
   currentReport: unknown,
 ): ReportComparison & { stillFailing: string[] } {
+  return compareReportDetails(baselineReport, currentReport).comparison;
+}
+
+export function compareReportDetails(baselineReport: unknown, currentReport: unknown) {
   const baseline = readResults(baselineReport, 'Baseline');
   const current = readResults(currentReport, 'Current');
   if (baseline.target !== current.target) throw new Error('Reports must record the same target');
@@ -57,16 +61,19 @@ export function compareReports(
     throw new Error(['Reports must contain the same scenario IDs', ...details].join('. '));
   }
 
-  const comparison: ReportComparison = { regressions: [], improvements: [], unchanged: { passed: 0, failed: 0 } };
-  const stillFailing: string[] = [];
+  const comparison: ReportComparison & { stillFailing: string[] } = {
+    regressions: [], improvements: [], unchanged: { passed: 0, failed: 0 }, stillFailing: [],
+  };
+  const stillPassing: string[] = [];
   for (const id of ids) {
     const wasPassing = baseline.results.get(id);
     const isPassing = current.results.get(id);
     if (wasPassing && !isPassing) comparison.regressions.push(id);
     else if (!wasPassing && isPassing) comparison.improvements.push(id);
-    else if (isPassing) comparison.unchanged.passed++;
-    else stillFailing.push(id);
+    else if (isPassing) stillPassing.push(id);
+    else comparison.stillFailing.push(id);
   }
-  comparison.unchanged.failed = stillFailing.length;
-  return { ...comparison, stillFailing };
+  comparison.unchanged.passed = stillPassing.length;
+  comparison.unchanged.failed = comparison.stillFailing.length;
+  return { comparison, stillPassing };
 }

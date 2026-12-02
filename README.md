@@ -47,6 +47,8 @@ kite-chaos compare --baseline previous/report.json --current reports/report.json
   --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
+Use `--format junit` to export the comparison as JUnit XML with one test case per scenario. New failures appear as failures, and recovery cases include a recovery note. Existing failures appear as skipped under `--fail-on regression` and as failures under `--fail-on any-failure`. Redirect stdout to a file to collect the XML in CI.
+
 ## Scenario contract
 
 The configured body and headers form the valid baseline. Each scenario applies one controlled mutation. Single-request checks pass only when the service returns a configured rejection status. Replay checks send the exact same mutated request twice and pass only when the first call succeeds and the second is rejected.

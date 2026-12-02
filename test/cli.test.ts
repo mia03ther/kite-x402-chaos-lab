@@ -138,7 +138,7 @@ describe('CLI report comparison', () => {
 
       const unsupported = run('--format', 'html');
       expect(unsupported.status).toBe(2);
-      expect(unsupported.stderr).toContain('Compare format must be json or markdown');
+      expect(unsupported.stderr).toContain('Compare format must be json, markdown, or junit');
 
       save(current, true);
       const recovered = run('--fail-on', 'any-failure');

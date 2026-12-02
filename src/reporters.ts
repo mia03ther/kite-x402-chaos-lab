@@ -1,4 +1,4 @@
-import type { ReportComparison } from './compare.js';
+import type { compareReportDetails, ReportComparison } from './compare.js';
 import type { LabReport } from './types.js';
 
 // XML 1.0 forbids some code points even in character references. Escape allowed
@@ -66,3 +66,25 @@ export const toJunit = (report: LabReport): string => {
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="kite-x402-chaos" tests="${report.results.length}" failures="${report.failed}" time="${report.durationMs / 1_000}">${cases.join('')}</testsuite>\n`;
 };
+
+export function comparisonToJunit(
+  { comparison, stillPassing }: ReturnType<typeof compareReportDetails>,
+  blockKnownFailures: boolean,
+): string {
+  const classname = 'kite-x402-comparison';
+  const testcase = (id: string, body = '') =>
+    `<testcase classname="${classname}" name="${xmlAttribute(id)}">${body}</testcase>`;
+  const knownFailures = comparison.stillFailing.length;
+  const knownFailureBody = blockKnownFailures
+    ? '<failure message="Still failing"/>'
+    : '<skipped message="Already failed in baseline"/>';
+  const cases = [
+    ...comparison.regressions.map((id) => testcase(id, '<failure message="New failure"/>')),
+    ...comparison.stillFailing.map((id) => testcase(id, knownFailureBody)),
+    ...comparison.improvements.map((id) => testcase(id, '<system-out>Recovered since baseline</system-out>')),
+    ...stillPassing.map((id) => testcase(id)),
+  ];
+  const failures = comparison.regressions.length + (blockKnownFailures ? knownFailures : 0);
+  const skipped = blockKnownFailures ? 0 : knownFailures;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuite name="${classname}" tests="${cases.length}" failures="${failures}" skipped="${skipped}">${cases.join('')}</testsuite>\n`;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { comparisonToMarkdown, toJunit, toMarkdown } from '../src/reporters.js';
+import { compareReportDetails } from '../src/compare.js';
+import { comparisonToJunit, comparisonToMarkdown, toJunit, toMarkdown } from '../src/reporters.js';
 import type { LabReport } from '../src/types.js';
 
 const report: LabReport = {
@@ -19,6 +20,27 @@ const report: LabReport = {
 };
 
 describe('reporters', () => {
+  it('reports comparison outcomes as JUnit cases under both failure policies', () => {
+    const from = (outcomes: Record<string, boolean>) => ({
+      schemaVersion: 1,
+      target: report.target,
+      results: Object.entries(outcomes).map(([id, passed]) => ({ id, passed })),
+    });
+    const details = compareReportDetails(
+      from({ 'new&failure': true, known: false, recovered: false, passing: true }),
+      from({ 'new&failure': false, known: false, recovered: true, passing: true }),
+    );
+    const junit = comparisonToJunit(details, false);
+    expect(junit).toContain('tests="4" failures="1" skipped="1"');
+    expect(junit).toContain('name="new&amp;failure"><failure message="New failure"/>');
+    expect(junit).toContain('name="known"><skipped message="Already failed in baseline"/>');
+    expect(junit).toContain('name="recovered"><system-out>Recovered since baseline</system-out>');
+    expect(junit).toContain('name="passing"></testcase>');
+    const strict = comparisonToJunit(details, true);
+    expect(strict).toContain('tests="4" failures="2" skipped="0"');
+    expect(strict).toContain('name="known"><failure message="Still failing"/>');
+  });
+
   it('renders new failures and recoveries with literal scenario IDs', () => {
     const markdown = comparisonToMarkdown({
       regressions: ['A | B'],
