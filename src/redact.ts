@@ -1,4 +1,4 @@
-const sensitiveKey = /^(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token)$/i;
+const sensitiveQueryKey = /^(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token|(?:access|refresh|id)[-_]?token|client[-_]?secret)$/i;
 const bearer = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const jsonSecret = /("(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token)"\s*:\s*")(?:\\[\s\S]|[^"\\])*(")/gi;
 const longHex = /\b0x[a-fA-F0-9]{64,}\b/g;
@@ -12,10 +12,11 @@ export function redactText(value: string): string {
 
 export function redactUrl(value: string): string {
   const url = new URL(value);
+  url.hash = '';
   if (url.username) url.username = '[REDACTED]';
   if (url.password) url.password = '[REDACTED]';
   for (const key of [...url.searchParams.keys()]) {
-    if (sensitiveKey.test(key)) url.searchParams.set(key, '[REDACTED]');
+    if (sensitiveQueryKey.test(key)) url.searchParams.set(key, '[REDACTED]');
   }
   return url.toString();
 }

@@ -30,4 +30,18 @@ describe('evidence redaction', () => {
     expect(result).not.toContain('xyz');
     expect(result).toContain('chainId=2368');
   });
+
+  it('removes fragments and masks OAuth query credentials while preserving routing', () => {
+    const result = new URL(redactUrl(
+      'https://example.com/pay?access_token=alpha&access_token=beta&REFRESH-TOKEN=gamma'
+      + '&idToken=delta&client_secret=epsilon&chainId=2368#access_token=fixture',
+    ));
+    expect(result.pathname).toBe('/pay');
+    expect(result.hash).toBe('');
+    for (const key of ['access_token', 'REFRESH-TOKEN', 'idToken', 'client_secret']) {
+      expect(result.searchParams.get(key)).toBe('[REDACTED]');
+    }
+    expect(result.searchParams.getAll('access_token')).not.toContain('beta');
+    expect(result.searchParams.get('chainId')).toBe('2368');
+  });
 });
