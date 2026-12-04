@@ -1,5 +1,5 @@
 import { performance } from 'node:perf_hooks';
-import { resolveScenarios } from './config.js';
+import { resolveScenarios, resolveTimeoutMs } from './config.js';
 import { redactText, redactUrl } from './redact.js';
 import { baseRequest, definitions } from './scenarios.js';
 import type { AttemptResult, LabConfig, LabReport, RequestSpec, ScenarioResult } from './types.js';
@@ -44,7 +44,7 @@ function evaluate(id: string, attempts: AttemptResult[], rejectionStatuses: numb
 export async function runLab(config: LabConfig, transport: Transport = fetchTransport): Promise<LabReport> {
   const started = performance.now();
   const startedAt = new Date().toISOString();
-  const timeoutMs = config.timeoutMs ?? Number(process.env.KITE_CHAOS_TIMEOUT_MS ?? 5_000);
+  const timeoutMs = resolveTimeoutMs(config.timeoutMs);
   const rejectionStatuses = config.rejectionStatuses ?? [400, 401, 402, 403, 409, 422];
   const results: ScenarioResult[] = [];
 

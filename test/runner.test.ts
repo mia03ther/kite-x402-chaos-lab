@@ -35,6 +35,23 @@ describe('fetchTransport', () => {
 });
 
 describe('runLab', () => {
+  it('validates the selected timeout before making requests', async () => {
+    const transport = vi.fn<Transport>().mockResolvedValue({ durationMs: 1, status: 402 });
+    const config = { target: 'https://example.com/pay', scenarios: ['wrong-chain-id' as const] };
+    const limit = 2_147_483_647;
+    vi.stubEnv('KITE_CHAOS_TIMEOUT_MS', String(limit + 1));
+    try {
+      await expect(runLab(config, transport)).rejects.toThrow('KITE_CHAOS_TIMEOUT_MS must be an integer');
+      await expect(runLab({ ...config, timeoutMs: limit + 1 }, transport)).rejects
+        .toThrow('timeoutMs must be an integer');
+      expect(transport).not.toHaveBeenCalled();
+      await runLab({ ...config, timeoutMs: limit }, transport);
+      expect(transport).toHaveBeenCalledExactlyOnceWith(config.target, expect.anything(), limit);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it.each<{ scenarios: ScenarioKind[]; error: string }>([
     { scenarios: [], error: 'scenarios must be a non-empty array' },
     { scenarios: ['wrong-chain-id', 'wrong-chain-id'], error: 'scenarios must not contain duplicate IDs' },

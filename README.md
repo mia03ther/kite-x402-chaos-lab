@@ -67,7 +67,9 @@ Header names are deliberately easy to adapt as the Kite x402 profile stabilizes.
 
 ## Configuration
 
-Start from [`examples/kite-testnet.json`](examples/kite-testnet.json). Point `target` at a local, staging, or testnet service. Never put secrets in the JSON file; set `KITE_CHAOS_TOKEN` in the environment. `KITE_CHAOS_TIMEOUT_MS` controls the default per-request timeout.
+Start from [`examples/kite-testnet.json`](examples/kite-testnet.json). Point `target` at a local, staging, or testnet service. Never put secrets in the JSON file; set `KITE_CHAOS_TOKEN` in the environment.
+
+The per-request timeout is selected from `timeoutMs` in the config, then `KITE_CHAOS_TIMEOUT_MS`, then the built-in default of 5,000 milliseconds. The selected value must be an integer from 1 to 2,147,483,647 milliseconds. Invalid values cause a configuration error before the runner sends requests.
 
 The test target may charge or mutate state. Use testnet assets and a disposable test identity.
 
