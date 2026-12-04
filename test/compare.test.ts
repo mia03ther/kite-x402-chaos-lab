@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compareReports } from '../src/index.js';
+import { redactUrl } from '../src/redact.js';
 
 const report = (results: Record<string, boolean>, target = 'https://example.com/pay') => ({
   schemaVersion: 1,
@@ -25,6 +26,16 @@ describe('compareReports', () => {
       .toThrow('same target');
     expect(() => compareReports(baseline, report({ 'expired-authorization': true })))
       .toThrow('same scenario IDs');
+  });
+
+  it('compares legacy target URLs with redacted ones while checking routing', () => {
+    const legacyTarget = 'https://example.com/pay?access_token=fixture&chainId=2368#old-fragment';
+    const baseline = report({ 'wrong-chain-id': true }, legacyTarget);
+    const updatedTarget = redactUrl(legacyTarget);
+    const current = report({ 'wrong-chain-id': false }, updatedTarget);
+    expect(compareReports(baseline, current).regressions).toEqual(['wrong-chain-id']);
+    expect(() => compareReports(baseline, { ...current, target: updatedTarget.replace('2368', '2369') }))
+      .toThrow('same target');
   });
 
   it('identifies the missing and extra IDs in a stable order', () => {

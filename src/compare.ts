@@ -1,3 +1,5 @@
+import { redactUrl } from './redact.js';
+
 export interface ReportComparison {
   regressions: string[];
   improvements: string[];
@@ -28,7 +30,9 @@ function readResults(report: unknown, label: string): { target: string; results:
     if (results.has(result.id)) throw new Error(`${label} contains duplicate scenario IDs`);
     results.set(result.id, result.passed);
   }
-  return { target: report.target, results };
+  // Apply the current evidence policy to legacy targets before comparing them.
+  const target = URL.canParse(report.target) ? redactUrl(report.target) : report.target;
+  return { target, results };
 }
 
 function describeScenarioIds(ids: string[]): string {
