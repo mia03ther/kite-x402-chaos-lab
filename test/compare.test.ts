@@ -9,6 +9,14 @@ const report = (results: Record<string, boolean>, target = 'https://example.com/
 });
 
 describe('compareReports', () => {
+  it('rejects inconsistent saved totals before classifying outcomes', () => {
+    const valid = { ...report({ a: true, b: false }), passed: 1, failed: 1 };
+    expect(compareReports(valid, valid).stillFailing).toEqual(['b']);
+    expect(() => compareReports({ ...valid, passed: 2 }, valid)).toThrow('Baseline report totals');
+    expect(() => compareReports(valid, { ...valid, results: valid.results.slice(0, 1) }))
+      .toThrow('Current report totals');
+  });
+
   it('compares by scenario ID, independent of result order', () => {
     const baseline = report({ 'wrong-chain-id': true, 'expired-authorization': false, 'malformed-signature': true, 'receipt-replay': false });
     const current = report({ 'receipt-replay': false, 'malformed-signature': true, 'expired-authorization': true, 'wrong-chain-id': false });

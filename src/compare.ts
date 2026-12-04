@@ -30,6 +30,11 @@ function readResults(report: unknown, label: string): { target: string; results:
     if (results.has(result.id)) throw new Error(`${label} contains duplicate scenario IDs`);
     results.set(result.id, result.passed);
   }
+  const passed = [...results.values()].filter(Boolean).length;
+  if (('passed' in report && report.passed !== passed)
+    || ('failed' in report && report.failed !== results.size - passed)) {
+    throw new Error(`${label} report totals do not match its scenario results`);
+  }
   // Apply the current evidence policy to legacy targets before comparing them.
   const target = URL.canParse(report.target) ? redactUrl(report.target) : report.target;
   return { target, results };

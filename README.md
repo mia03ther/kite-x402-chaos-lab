@@ -38,6 +38,8 @@ The command reads both files locally and writes JSON with the IDs of new failure
 
 When the scenario sets differ, the comparison stops and lists missing and extra IDs in the current report.
 
+If a saved report includes pass or fail totals, they must agree with its individual results. Inconsistent totals cause the comparison to exit with code 2.
+
 The comparison applies the current URL redaction rules to both targets in memory, so reports saved before a redaction update can still be compared to newer ones. Report files are read-only during comparison.
 
 By default, `--fail-on regression` exits with code `1` only for new failures. Set `--fail-on any-failure` for a release gate that also blocks when a scenario remains failing in the current report. If the selected policy allows the comparison, the exit code is `0`. Invalid arguments and incomparable reports exit with code `2`.
