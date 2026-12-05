@@ -42,6 +42,8 @@ If a saved report includes pass or fail totals, they must agree with its individ
 
 The comparison applies the current URL redaction rules to both targets in memory, so reports saved before a redaction update can still be compared to newer ones. Report files are read-only during comparison.
 
+New reports mask OAuth access tokens, refresh tokens, ID tokens and client secrets in both target query parameters and JSON response string fields.
+
 By default, `--fail-on regression` exits with code `1` only for new failures. Set `--fail-on any-failure` for a release gate that also blocks when a scenario remains failing in the current report. If the selected policy allows the comparison, the exit code is `0`. Invalid arguments and incomparable reports exit with code `2`.
 
 In a GitHub Actions shell step, use `--format markdown` to append a readable change summary. The command keeps its exit codes in either format.

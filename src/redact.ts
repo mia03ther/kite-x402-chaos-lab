@@ -1,6 +1,7 @@
-const sensitiveQueryKey = /^(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token|(?:access|refresh|id)[-_]?token|client[-_]?secret)$/i;
+const sensitiveKey = /api[-_]?key|authorization|password|private[-_]?key|secret|signature|token|(?:access|refresh|id)[-_]?token|client[-_]?secret/;
+const sensitiveQueryKey = new RegExp(`^(?:${sensitiveKey.source})$`, 'i');
 const bearer = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
-const jsonSecret = /("(?:api[-_]?key|authorization|password|private[-_]?key|secret|signature|token)"\s*:\s*")(?:\\[\s\S]|[^"\\])*(")/gi;
+const jsonSecret = new RegExp(String.raw`("(?:${sensitiveKey.source})"\s*:\s*")(?:\\[\s\S]|[^"\\])*(")`, 'gi');
 const longHex = /\b0x[a-fA-F0-9]{64,}\b/g;
 
 export function redactText(value: string): string {
