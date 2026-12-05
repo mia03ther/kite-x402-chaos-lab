@@ -16,10 +16,11 @@ export const fetchTransport: Transport = async (target, request, timeoutMs) => {
       redirect: 'error',
       signal: AbortSignal.timeout(timeoutMs),
     });
+    const body = await response.text();
     return {
       status: response.status,
       durationMs: Math.round(performance.now() - start),
-      responseBody: redactText(await response.text()).slice(0, 2_000),
+      responseBody: redactText(body).slice(0, 2_000),
     };
   } catch (error) {
     return {
