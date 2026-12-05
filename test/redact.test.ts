@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { redactText, redactUrl } from '../src/redact.js';
 
 describe('evidence redaction', () => {
+  it('masks OAuth credentials in nested JSON while preserving similarly named metadata', () => {
+    const fields = { access_token: 'alpha', 'REFRESH-TOKEN': 'beta', idToken: 'gamma', client_secret: 'delta' };
+    const evidence = JSON.stringify({ fields, access_token_expires_in: 300 });
+    const result = JSON.parse(redactText(evidence));
+    expect(result.fields).toEqual(Object.fromEntries(Object.keys(fields).map(key => [key, '[REDACTED]'])));
+    expect(result.access_token_expires_in).toBe(300);
+  });
+
   it('redacts common secrets from response text', () => {
     const signature = `0x${'ab'.repeat(65)}`;
     const body = JSON.stringify({ token: 'session-token', nested: 'Bearer jwt.value', signature });
