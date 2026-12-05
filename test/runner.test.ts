@@ -1,8 +1,30 @@
+import { performance } from 'node:perf_hooks';
 import { describe, expect, it, vi } from 'vitest';
 import { fetchTransport, runLab, type Transport } from '../src/runner.js';
 import type { ScenarioKind } from '../src/types.js';
 
 describe('fetchTransport', () => {
+  it('includes body transfer time in a successful attempt', async () => {
+    let elapsed = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => elapsed);
+    const response = new Response('ok');
+    vi.spyOn(response, 'text').mockImplementation(async () => {
+      elapsed += 90;
+      return 'ok';
+    });
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      elapsed += 10;
+      return response;
+    });
+    try {
+      const result = await fetchTransport('https://example.com', { method: 'POST', headers: {}, body: '{}' }, 1000);
+      expect(result.durationMs).toBe(100);
+    } finally {
+      fetch.mockRestore();
+      clock.mockRestore();
+    }
+  });
+
   it('redacts response text before applying the evidence length limit', async () => {
     const body = JSON.stringify({
       padding: 'x'.repeat(1950),

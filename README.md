@@ -51,6 +51,8 @@ kite-chaos compare --baseline previous/report.json --current reports/report.json
   --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
+Each HTTP attempt's `durationMs` includes reading the response body. The run's JUnit case time sums the recorded attempts for that scenario.
+
 Use `--format junit` to export the comparison as JUnit XML with one test case per scenario. New failures appear as failures, and recovery cases include a recovery note. Existing failures appear as skipped under `--fail-on regression` and as failures under `--fail-on any-failure`. Redirect stdout to a file to collect the XML in CI.
 
 ## Scenario contract
