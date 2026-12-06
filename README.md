@@ -36,6 +36,8 @@ kite-chaos compare --baseline previous/report.json --current reports/report.json
 
 The command reads both files locally and writes JSON with the IDs of new failures, recoveries, and persistent failures (`stillFailing`). It also reports counts for scenarios whose outcomes stayed the same. Both version 1 reports must record the same target and the same set of scenario IDs, with one result per scenario.
 
+Save reports and configuration files as UTF-8, optionally with a byte-order mark. Invalid byte sequences cause the CLI to exit with code 2.
+
 When the scenario sets differ, the comparison stops and lists missing and extra IDs in the current report.
 
 If a saved report includes pass or fail totals, they must agree with its individual results. Inconsistent totals cause the comparison to exit with code 2.

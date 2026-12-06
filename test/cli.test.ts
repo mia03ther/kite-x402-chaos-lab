@@ -160,6 +160,16 @@ describe('CLI report comparison', () => {
       const invalid = run();
       expect(invalid.status).toBe(2);
       expect(invalid.stderr.trim()).toBe('Current report is not valid JSON');
+
+      save(baseline, true, '', 'case-\uFFFD');
+      save(current, true, '', 'case-X');
+      const damaged = readFileSync(current);
+      damaged[damaged.indexOf('case-X') + 5] = 0xff;
+      writeFileSync(current, damaged);
+      const corrupt = run();
+      expect(corrupt.status).toBe(2);
+      expect(corrupt.stdout).toBe('');
+      expect(corrupt.stderr.trim()).toBe('Current report is not valid JSON');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
