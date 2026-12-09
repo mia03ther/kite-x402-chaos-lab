@@ -6,6 +6,8 @@
 
 After building, run `npm run test:package` to verify the npm archive includes the compiled CLI, library, example configuration, and linked documentation. The check installs the archive offline in a temporary directory, imports the public library, and runs the installed CLI against local report fixtures. A regular `npm pack` also builds the package before creating the archive.
 
+CI builds on Node.js 24 and runs the installed-package checks on both Node.js 24 and 20.0.0. Testing the same build on the oldest supported runtime catches dependencies on newer Node.js APIs.
+
 The JUnit reporter replaces characters forbidden by XML 1.0 with the Unicode replacement character. It preserves tabs and line breaks in failure messages through character references so CI parsers can read them back.
 
 In GitHub Markdown reports, multiline findings stay in one table cell. Line breaks are displayed inside the cell, and characters such as pipes, backticks, and angle brackets are displayed literally.
