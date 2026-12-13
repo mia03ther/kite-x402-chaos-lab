@@ -95,6 +95,35 @@ describe('CLI report destinations', () => {
 });
 
 describe('CLI report comparison', () => {
+  it('writes UTF-8 comparisons exclusively and preserves the regression exit code', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kite-comparison-'));
+    const baseline = join(dir, 'baseline.json');
+    const current = join(dir, 'current.json');
+    const report = (passed: boolean) => JSON.stringify({
+      schemaVersion: 1, target: 'https://example.com', results: [{ id: '支付', passed }],
+    });
+    const run = (...args: string[]) => spawnSync(process.execPath, [
+      '--import', 'tsx', 'src/cli.ts', 'compare', '--baseline', baseline, '--current', current, ...args,
+    ], { encoding: 'utf8' });
+    try {
+      writeFileSync(baseline, report(true));
+      writeFileSync(current, report(false));
+      for (const format of ['json', 'markdown', 'junit']) {
+        const path = join(dir, `比较 report.${format}`);
+        const result = run('--format', format, '--output', path);
+        expect(result.status).toBe(1);
+        expect(result.stdout).toBe('');
+        const contents = readFileSync(path, 'utf8');
+        expect(contents).toContain('支付');
+        expect(contents).toBe(run('--format', format).stdout);
+      }
+      expect(run('--output', baseline).status).toBe(2);
+      expect(readFileSync(baseline, 'utf8')).toBe(report(true));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('emits JSON and distinguishes new failures, existing failures and invalid files', () => {
     const dir = mkdtempSync(join(tmpdir(), 'kite-compare-'));
     const baseline = join(dir, 'baseline.json');
