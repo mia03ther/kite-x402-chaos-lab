@@ -12,7 +12,7 @@ import { runLab } from './runner.js';
 const usageText = [
   'Usage: kite-chaos run --config <file> [--out <directory>]',
   '       kite-chaos compare --baseline <report.json> --current <report.json>',
-  '           [--format json|markdown|junit] [--fail-on regression|any-failure]',
+  '           [--format json|markdown|junit] [--fail-on regression|any-failure] [--output <file>]',
   '       kite-chaos --help | --version',
 ].join('\n');
 
@@ -81,11 +81,12 @@ async function compare(args: string[]): Promise<number> {
     options: {
       baseline: { type: 'string' },
       current: { type: 'string' },
+      output: { type: 'string' },
       format: { type: 'string', default: 'json' },
       'fail-on': { type: 'string', default: 'regression' },
     },
   });
-  if (!values.baseline || !values.current) usage();
+  if (!values.baseline || !values.current || values.output === '') usage();
   if (values.format !== 'json' && values.format !== 'markdown' && values.format !== 'junit') {
     throw new Error('Compare format must be json, markdown, or junit');
   }
@@ -100,9 +101,13 @@ async function compare(args: string[]): Promise<number> {
   const details = compareReportDetails(baseline, current);
   const { comparison } = details;
   const blockKnownFailures = failOn === 'any-failure';
-  if (values.format === 'markdown') process.stdout.write(comparisonToMarkdown(comparison));
-  else if (values.format === 'junit') process.stdout.write(comparisonToJunit(details, blockKnownFailures));
-  else process.stdout.write(`${JSON.stringify(comparison, null, 2)}\n`);
+  let output: string;
+  if (values.format === 'markdown') output = comparisonToMarkdown(comparison);
+  else if (values.format === 'junit') output = comparisonToJunit(details, blockKnownFailures);
+  else output = `${JSON.stringify(comparison, null, 2)}\n`;
+
+  if (values.output === undefined) process.stdout.write(output);
+  else await writeFile(values.output, output, { encoding: 'utf8', flag: 'wx' });
   const hasBlockingFailure = comparison.regressions.length > 0
     || (blockKnownFailures && comparison.unchanged.failed > 0);
   return hasBlockingFailure ? 1 : 0;
