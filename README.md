@@ -34,7 +34,7 @@ It exits with code `1` when a conformance check fails and `2` for invalid option
 kite-chaos compare --baseline previous/report.json --current reports/report.json
 ```
 
-The command reads both files locally and writes JSON with the IDs of new failures, recoveries, and persistent failures (`stillFailing`). It also reports counts for scenarios whose outcomes stayed the same. Both version 1 reports must record the same target and the same set of scenario IDs, with one result per scenario.
+The command reads both files locally and writes JSON with the IDs of new failures, recoveries, and persistent failures (`stillFailing`). It also reports counts for scenarios whose outcomes stayed the same. Both version 1 reports must record the same HTTP or HTTPS target URL and the same set of scenario IDs, with one result per scenario.
 
 When the scenario sets differ, the comparison stops and lists missing and extra IDs in the current report.
 

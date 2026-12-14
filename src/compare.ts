@@ -35,8 +35,11 @@ function readResults(report: unknown, label: string): { target: string; results:
     || ('failed' in report && report.failed !== results.size - passed)) {
     throw new Error(`${label} report totals do not match its scenario results`);
   }
-  // Apply the current evidence policy to legacy targets before comparing them.
-  const target = URL.canParse(report.target) ? redactUrl(report.target) : report.target;
+  // Redaction also normalizes the URL, including the protocol of legacy targets.
+  const target = URL.canParse(report.target) ? redactUrl(report.target) : '';
+  if (!target.startsWith('http://') && !target.startsWith('https://')) {
+    throw new Error(`${label} report target must be an HTTP or HTTPS URL`);
+  }
   return { target, results };
 }
 
