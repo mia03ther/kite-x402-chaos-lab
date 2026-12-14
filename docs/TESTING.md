@@ -10,6 +10,8 @@ The JUnit reporter replaces characters forbidden by XML 1.0 with the Unicode rep
 
 In GitHub Markdown reports, multiline findings stay in one table cell. Line breaks are displayed inside the cell, and characters such as pipes, backticks, and angle brackets are displayed literally.
 
+Scenario names in offline comparisons are an exception. JUnit and Markdown display XML-forbidden characters in these names as `\uXXXX` and double literal backslashes. This keeps the control character U+0001 (shown as `\u0001`) distinct from the literal text `\u0001` (shown as `\\u0001`). JSON retains the original IDs.
+
 Configuration and comparison commands accept UTF-8 JSON files with an optional leading byte-order mark. Syntax errors identify the input without quoting its contents.
 
 Omit `scenarios` to run the defaults. An explicit empty list is invalid and the CLI exits with code `2` before sending any requests, so CI cannot report a passing run with zero checks.
