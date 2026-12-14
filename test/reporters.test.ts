@@ -41,6 +41,31 @@ describe('reporters', () => {
     expect(strict).toContain('name="known"><failure message="Still failing"/>');
   });
 
+  it('keeps distinct scenario names across XML replacement and literal escape collisions', () => {
+    const comparison = {
+      regressions: ['pay\u0001'],
+      stillFailing: ['pay\uFFFD'],
+      improvements: ['pay\\u0001', '😀\uD800'],
+      unchanged: { passed: 1, failed: 1 },
+    };
+    const details = { comparison, stillPassing: ['😀\uFFFF'] };
+    for (const strict of [false, true]) {
+      const junit = comparisonToJunit(details, strict);
+      expect(junit).toContain(strict ? 'tests="5" failures="2" skipped="0"' : 'tests="5" failures="1" skipped="1"');
+      expect(junit).toContain('name="pay\\u0001"><failure message="New failure"');
+      expect(junit).toContain(strict ? 'name="pay\uFFFD"><failure' : 'name="pay\uFFFD"><skipped');
+      expect(junit).toContain('name="pay\\\\u0001"><system-out>');
+      expect(junit).toContain('name="😀\\ud800"><system-out>');
+      expect(junit).toContain('name="😀\\uffff"></testcase>');
+    }
+    const markdown = comparisonToMarkdown(comparison);
+    expect(markdown).toContain('| New failure | pay&#92;u0001 |');
+    expect(markdown).toContain('| Still failing | pay\uFFFD |');
+    expect(markdown).toContain('| Recovered | pay&#92;&#92;u0001 |');
+    expect(markdown).toContain('| Recovered | 😀&#92;ud800 |');
+    expect(comparison.regressions).toEqual(['pay\u0001']);
+  });
+
   it('renders new failures and recoveries with literal scenario IDs', () => {
     const markdown = comparisonToMarkdown({
       regressions: ['A | B'],
