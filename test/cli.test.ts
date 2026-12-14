@@ -156,6 +156,14 @@ describe('CLI report comparison', () => {
       expect(mismatch.stderr).toContain('Missing from current report: "wrong-chain-id"');
       expect(mismatch.stderr).toContain('Only in current report: "expired-authorization"');
 
+      writeFileSync(current, JSON.stringify({
+        schemaVersion: 1, target: 'https://?token=private-fixture', results: [{ id: 'wrong-chain-id', passed: true }],
+      }));
+      const invalidTarget = run('--format', 'junit');
+      expect(invalidTarget.status).toBe(2);
+      expect(invalidTarget.stdout).toBe('');
+      expect(invalidTarget.stderr.trim()).toBe('Current report target must be an HTTP or HTTPS URL');
+
       writeFileSync(current, 'invalid fixture contents');
       const invalid = run();
       expect(invalid.status).toBe(2);

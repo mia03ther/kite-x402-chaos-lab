@@ -36,6 +36,21 @@ describe('compareReports', () => {
       .toThrow('same scenario IDs');
   });
 
+  it.each(['   ', 'https://', '/pay', 'file:///tmp/report', 'ftp://example.com/pay'])(
+    'rejects invalid report target %j even when both reports agree',
+    (target) => {
+      const invalid = report({ a: true }, target);
+      expect(() => compareReports(invalid, invalid)).toThrow('Baseline report target must be an HTTP or HTTPS URL');
+      expect(() => compareReports(report({ a: true }), invalid)).toThrow('Current report target must be an HTTP or HTTPS URL');
+    },
+  );
+
+  it('accepts local HTTP targets with redacted credentials and IPv6 hosts', () => {
+    const legacy = report({ a: true }, 'HTTP://alice:fixture@[::1]:8080/pay?token=fixture');
+    const current = report({ a: false }, 'http://%5BREDACTED%5D:%5BREDACTED%5D@[::1]:8080/pay?token=%5BREDACTED%5D');
+    expect(compareReports(legacy, current).regressions).toEqual(['a']);
+  });
+
   it('compares legacy target URLs with redacted ones while checking routing', () => {
     const legacyTarget = 'https://example.com/pay?access_token=fixture&chainId=2368#old-fragment';
     const baseline = report({ 'wrong-chain-id': true }, legacyTarget);
